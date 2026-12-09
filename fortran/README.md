@@ -1,6 +1,6 @@
 # GravMagSphere Fortran backends
 
-`orbital.f90` provides a C-interoperable double-precision magnetic volume kernel for arbitrary orbital positions. The GravMagPy frontend compiles and calls it through `gravmagpy.predict_field` and `gravmagpy.fit_sources`.
+`orbital.f90` provides a C-interoperable double-precision magnetic volume kernel for arbitrary orbital positions. The `gravmagpy` Python frontend compiles and calls it through `gravmagpy.predict_field` and `gravmagpy.fit_sources`.
 
 The same module exposes `dipole_field` for evaluating fitted equivalent-source moments at arbitrary positions through `predict_equivalent_field`.
 
