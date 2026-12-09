@@ -1,6 +1,6 @@
 # GravMagSphere architecture
 
-GravMagSphere is the complete Fortran magnetic and gravity solver and inversion toolkit. GravMagPy (`gravmagpy`) is its Python frontend for source construction, spacecraft-data ingestion, inversion, and visualization. Users work with dictionaries, arrays, and tables. Adapters handle input cards and executable calls when needed.
+GravMagSphere is the complete Fortran magnetic and gravity solver and inversion toolkit. The `gravmagpy` package is its Python frontend for source construction, spacecraft-data ingestion, inversion, and visualization. Users work with dictionaries, arrays, and tables. Adapters handle input cards and executable calls when needed.
 
 The numerical foundation uses a configurable spherical reference body. The orbital-data adapter targets wake-sorted Lunar Prospector magnetic measurements. The development direction is a body-independent equivalent-source framework with interchangeable forward backends and inversion methods. Those extensions are described separately from the implemented capabilities below.
 
