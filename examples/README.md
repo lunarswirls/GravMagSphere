@@ -6,7 +6,7 @@ Example Fortran + Python workflow for spherical gravity/magnetic forward modelin
 - A Fortran converter rotates cartesian components (`Bx By Bz`) to spherical components (`Br Btheta Bphi`)
 - Python scripts create 2D PNG maps and 3D Plotly HTML views
 
-GravMagPy (`gravmagpy`) is the Python frontend for GravMagSphere. Reusable compilation/run functions are exposed by `gravmagpy.utils`, and the dictionary-based Python model interface is described in [the Python modeling guide](../docs/sphere.md).
+The `gravmagpy` package is the Python frontend for GravMagSphere. Reusable compilation/run functions are exposed by `gravmagpy.utils`, and the dictionary-based Python model interface is described in [the Python modeling guide](../docs/sphere.md).
 
 ## Directory layout
 
@@ -19,7 +19,7 @@ Solver comparison scripts, formatted external inputs, and reports are in the top
 ## Build
 
 ```bash
-cd /Users/danywaller/code/GravMagPy/examples
+cd examples
 ./build_gravmag_tools.sh
 ```
 

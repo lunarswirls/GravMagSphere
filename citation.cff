@@ -1,6 +1,6 @@
-title: "GravMagPy"
+title: "GravMagSphere"
 message: "If you use this software, please cite it as below."
-abstract: "GravMagPy is an open-source software suite that utilizes minimization techniques to efficiently solve for
+abstract: "GravMagSphere is an open-source software suite that utilizes minimization techniques to efficiently solve for
 parameters of equivalent source models such as moonsphere, and reproject and georeference global magnetic field models
 from SHTOOLS. It has tools for analyzing potential fields and visualizing fields with georeferenced maps."
 authors:
@@ -13,7 +13,7 @@ authors:
   given-names: "Dhananjay"
   orcid: "https://orcid.org/0000-0003-1962-4422"
 type: software
-url: "https://github.com/lunarswirls/GravMagPy"
+url: "https://github.com/lunarswirls/GravMagSphere"
 date-released: 2025-11-15
 version: 2025.11.15a
 cff-version: 1.2.0

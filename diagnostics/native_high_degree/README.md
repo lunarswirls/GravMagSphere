@@ -4,7 +4,7 @@ These preserved historical results evaluate the recent Schmidt implementation, n
 
 The recorded completed sweep reaches degree 10,000. The full stopping record is in `limits.json` and `attempts.csv`.
 
-Run from the GravMagSphere repository using the existing GravMagPy environment:
+Run from the GravMagSphere repository using the existing `gravmagpy` Python environment:
 
 ```sh
 OMP_NUM_THREADS=8 MPLBACKEND=Agg /Users/danywaller/code/venvs/gravmagpy/bin/python diagnostics/native_high_degree.py
@@ -24,6 +24,6 @@ Method references include [Fukushima (2012), extended-exponent arithmetic](https
 
 Each `degree_*` directory preserves source input cards, predictions, analytical reference arrays, diagnostic output, selected multiprecision values, and metadata. Completed runs record the compiled executable hash. Random coefficients use the seed 19102026 plus degree. Grids have degree+1 Gauss–Legendre latitudes and a power-of-two longitude count at least 2*degree+1. Coefficient arrays and global grids are regenerated to avoid multi-gigabyte archives.
 
-`process_peak_mib` is the worker's lifetime peak RSS. `child_peak_mib` is its largest child-process peak. They are not a simultaneous process-tree sum. Reported timings are single executions, not repeated performance distributions. The native functions and transforms also have independent regression checks in `GravMagPy/tests/test_schmidt.py`. The source checksums in this directory identify the evaluated implementation. The manuscript package also contains the complete source snapshot.
+`process_peak_mib` is the worker's lifetime peak RSS. `child_peak_mib` is its largest child-process peak. They are not a simultaneous process-tree sum. Reported timings are single executions, not repeated performance distributions. The native functions and transforms also have independent regression checks in `tests/test_schmidt.py`. The source checksums in this directory identify the evaluated implementation. The manuscript package also contains the complete source snapshot.
 
 ![Accuracy and runtime](native_high_degree.png)

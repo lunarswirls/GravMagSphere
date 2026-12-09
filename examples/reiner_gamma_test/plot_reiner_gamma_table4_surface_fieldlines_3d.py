@@ -179,7 +179,7 @@ def load_topography_patch(
     except Exception as exc:  # pragma: no cover - environment-specific import
         raise RuntimeError(
             "Expanded topographic basemap requires a matching cached patch or pyshtools. "
-            "Build the cache once with /Users/danywaller/code/GravMagPy/.venv_compare/bin/python."
+            "Build the cache once with .venv_compare/bin/python from the repository root."
         ) from exc
 
     coeffs = pysh.datasets.Moon.LDEM_shape_pa()

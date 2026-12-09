@@ -1,6 +1,6 @@
 # GravMagSphere
 
-GravMagSphere is a modernized Fortran magnetic and gravity solver and inversion toolkit. Its Python frontend, GravMagPy (`gravmagpy`), provides source geometry, observation ingestion, bounded inversion, model execution, diagnostics, and plotting. Fortran provides the numerical field solvers and equivalent-dipole fitter.
+GravMagSphere is a modernized Fortran magnetic and gravity solver and inversion toolkit. Its Python frontend, the `gravmagpy` package, provides source geometry, observation ingestion, bounded inversion, model execution, diagnostics, and plotting. Fortran provides the numerical field solvers and equivalent-dipole fitter.
 
 The toolkit models finite blocks, polygonal bodies, and source layers on a spherical reference body with a configurable radius. Magnetic and gravity forward models share the same geometry and grid interfaces. The implemented inversion workflows fit magnetic source geometry and magnetization or equivalent point-dipole moments to observations at their actual three-dimensional positions.
 
@@ -25,7 +25,7 @@ Python calls and the generic shell/batch runners accept the former `direct` sele
 ## Repository layout
 
 ```text
-src/gravmagpy/              GravMagPy Python frontend
+src/gravmagpy/              Python frontend
   data.py                  wake-sorted LPMAG CSV ingestion
   geometry.py              spherical block geometry and coordinate conversion
   forward.py               double-precision orbital Fortran interface

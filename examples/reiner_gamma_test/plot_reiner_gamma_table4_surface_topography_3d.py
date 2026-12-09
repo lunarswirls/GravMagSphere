@@ -133,7 +133,7 @@ def build_topography_patch(lat_grid_deg: np.ndarray, lon_grid_deg: np.ndarray) -
     except Exception as exc:  # pragma: no cover - environment-specific import
         raise RuntimeError(
             "pyshtools is required to build the topography cache. "
-            "Run this script once with /Users/danywaller/code/GravMagPy/.venv_compare/bin/python."
+            "Run this script once with .venv_compare/bin/python from the repository root."
         ) from exc
 
     coeffs = pysh.datasets.Moon.LDEM_shape_pa()
