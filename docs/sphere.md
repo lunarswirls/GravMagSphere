@@ -1,6 +1,6 @@
-# Python modeling with GravMagPy
+# Python modeling with GravMagSphere
 
-GravMagPy (`gravmagpy`) is the Python frontend for GravMagSphere. The Fortran programs live directly in `fortran/` and support both executable/input-card workflows and a named, dictionary-based Python interface. Python handles model construction, validation, file translation, and result assembly. Fortran performs the forward calculations and equivalent-dipole fit.
+The `gravmagpy` package is the Python frontend for GravMagSphere. The Fortran programs live directly in `fortran/` and support both executable/input-card workflows and a named, dictionary-based Python interface. Python handles model construction, validation, file translation, and result assembly. Fortran performs the forward calculations and equivalent-dipole fit.
 
 ## Blocks, polygons, and equivalent volume grids
 
