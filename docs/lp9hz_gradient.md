@@ -1,15 +1,13 @@
 # Whole-mission 9 Hz gradient inversion onto a spherical dipole grid
 
-> **Adopted model (2026-12-10): sparse phase-space atoms with re-searched
-> drift-class weights** (§4; `examples/lp9hz_gradient/search_drift_classes.py`;
-> `run_phase_space.py` defaults use the same settings).
+> **Adopted model (2026-12-10): full end-to-end run** (`examples/lp9hz_gradient/run_full.py`,
+> wake passes only; output `examples/lp9hz_gradient/output/reiner_gamma_full/`).
 >
-> * **Setup:** ×4 sparsity; three per-pass IMF-drift classes weighted
->   1 / 0.426 / 0.170 (quiet → disturbed); drift-stratified test split.
-> * **Test score (11 untouched passes):** 0.917 nT (Br 0.423 / Bθ 1.313 /
->   Bφ 0.788). Quiet passes 0.740 nT; one flagged pass 1.755 nT.
-> * **Reference output:**
->   `examples/lp9hz_gradient/output/reiner_gamma_atoms_drift_search/`.
+> * **Setup:** sparse phase-space atoms with every data weight (including
+>   three drift classes) searched in the same run.
+> * **Test score (11 untouched passes, own split):** 0.803 nT (Br 0.469 /
+>   Bθ 1.028 / Bφ 0.811), against 0.827 for dipoles. Quiet passes 0.741 nT.
+> * **Striping:** background index about 1.0.
 > * **Full write-up:** `examples/lp9hz_gradient/README.md`.
 
 `gravmagpy.lp9hz` ingests the pseudocalibrated native-rate Lunar Prospector

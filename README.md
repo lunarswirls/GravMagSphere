@@ -1,6 +1,8 @@
+<p align="center"><img src="docs/avatars/gravmagsphere_social_preview.png" height="400" alt="GravMagSphere logo"></p>
+
 # GravMagSphere
 
-GravMagSphere is a modernized Fortran magnetic and gravity solver and inversion toolkit. Its Python frontend, GravMagPy (`gravmagpy`), provides source geometry, observation ingestion, bounded inversion, model execution, diagnostics, and plotting. Fortran provides the numerical field solvers and equivalent-dipole fitter.
+GravMagSphere is a modernized Fortran magnetic and gravity solver and inversion toolkit. Its Python frontend, the `gravmagpy` package, provides source geometry, observation ingestion, bounded inversion, model execution, diagnostics, and plotting. Fortran provides the numerical field solvers and equivalent-dipole fitter.
 
 The toolkit models finite blocks, polygonal bodies, and source layers on a spherical reference body with a configurable radius. Magnetic and gravity forward models share the same geometry and grid interfaces. The implemented inversion workflows fit magnetic source geometry and magnetization or equivalent point-dipole moments to observations at their actual three-dimensional positions.
 
@@ -27,12 +29,23 @@ correction. See the [method and input requirements](docs/ravat.md), the runnable
 [CLI](examples/ravat_l2resl1/run.py). The default example is synthetic; reproducing
 the published inversion requires the selected orbital observations and tuning.
 
+`fit_multialtitude_dipoles` is a whole-mission, all-altitude variant on vector
+dipoles gridded on a sphere. It uses the pseudocalibrated native 9 Hz LPMAG
+archive, spin-averaged and rotated to SEL by `build_regional_9hz_dataset`. It
+fits along-track differences and vectors, and searches altitude-band, data-type
+and component weights plus damping by cross-validated RMSE on held-out
+lowest-altitude passes. See the [method and validation](docs/lp9hz_gradient.md)
+and [CLI](examples/lp9hz_gradient/run.py). The adopted model parametrizes those
+dipoles with sparse position-wavenumber (Gabor) atoms
+(`gravmagpy.phase_space`, [run_phase_space.py](examples/lp9hz_gradient/run_phase_space.py)),
+scored on an untouched set of test passes.
+
 Python calls and the generic shell/batch runners accept the former `direct` selector as an alias for `direct_sum`, and `gauss` as an alias for `spectral`. Source files, executable names, and individual solver launchers use the canonical names.
 
 ## Repository layout
 
 ```text
-src/gravmagpy/              GravMagPy Python frontend
+src/gravmagpy/              Python frontend
   data.py                  wake-sorted LPMAG CSV ingestion
   geometry.py              spherical block geometry and coordinate conversion
   forward.py               double-precision orbital Fortran interface
@@ -41,6 +54,9 @@ src/gravmagpy/              GravMagPy Python frontend
   sphere.py                Python block/polygon models, equivalent volume grids, solver calls
   equivalent.py            Python interface to the equivalent dipole-grid fitter
   ravat.py                 regional monopole L2 + residual-L1 inversion
+  lp9hz.py                 native 9 Hz pseudocalibrated LP MAG ingestion in SEL
+  gradient_dipole.py       multi-altitude gradient dipole-grid inversion with CV weight search
+  phase_space.py           sparse position-wavenumber (Gabor) atom parametrization of the dipole grid
   plotting.py              Bx/By/Bz/Btot grid and orbital-fit plots
   maps.py                  georeferenced GeoTIFF panels and equivalent-source maps
   utils/fortran.py          cached compilation and GravMagSphere executable calls

@@ -18,15 +18,19 @@ Method details are in [`docs/lp9hz_gradient.md`](../../docs/lp9hz_gradient.md);
 the library code is in `src/gravmagpy/lp9hz.py`, `gradient_dipole.py` and
 `phase_space.py`. All outputs are under `output/`.
 
-**Adopted model:**
+**Adopted model: the full end-to-end run** (`run_full.py`, one command,
+nightside/wake passes only; output `output/reiner_gamma_full/`, §8.8).
 
-* **Model:** sparse phase-space atoms with re-searched per-pass IMF-drift
-  class weights (output `output/reiner_gamma_atoms_drift_search/`;
-  `run_phase_space.py` defaults use the same settings, §12).
-* **Test RMSE on 11 untouched low-altitude passes:** 0.917 nT
-  (Br 0.423 / Bθ 1.313 / Bφ 0.788).
-  * quiet passes: 0.740 nT
-  * the one flagged disturbed pass: 1.755 nT
+* **Model:** sparse phase-space atoms. Every weight, including the drift-class
+  weights, is searched within the run.
+* **Test RMSE on its 11 untouched low-altitude passes:** 0.803 nT
+  (Br 0.469 / Bθ 1.028 / Bφ 0.811), against 0.827 for dipoles on the same
+  passes.
+  * quiet passes: 0.741 nT
+  * the one flagged disturbed pass: 1.177 nT
+* **Striping:** essentially none (background index 1.08 / 1.01 / 1.03 at
+  18.7 km).
+* **Delivered maps:** refitted with all 224 passes.
 
 ---
 
@@ -585,6 +589,64 @@ tightened the thresholds for quiet wake data. It cost about 2% stage-A CV
 (1.007 vs 0.987). It is therefore opt-in (`screen_by_class`, used only by
 `all_passes.py`), and the adopted pipeline keeps pooled screening.
 
+### 8.8 Full end-to-end run (`run_full.py`): the adopted reference
+
+**Motivation.** The model in §8.6 rested on a chain of separate runs. Its
+band, type and component weights were tuned on a dipole system, and its drift
+values came from yet another model. `run_full.py` re-derives everything in one
+script on the wake-only dataset:
+
+1. a preliminary dipole fit (quick search) gives per-pass IMF drift;
+2. the test passes and CV folds are stratified by drift, with three drift
+   classes;
+3. a full dipole weight search, *including the drift-class weights* (93
+   evaluations);
+4. sparse atoms with those weights (τ0 × β grid, then sparsity ×2/×4/×8);
+5. test scores of the model fitted without the test passes;
+6. a final refit with all 224 passes, using the same hyperparameters, for the
+   delivered maps.
+
+The fitted state is saved after step 5 (`state.json`), so `--resume-final`
+can redo only the final refit.
+
+**Selected settings.**
+
+| setting | value |
+|---|---|
+| band weights (<25 / 25–60 / 60–100 / >100 km) | 1 / 28.4 / 2.40 / 2.52 |
+| vector : gradient | 0.008 |
+| Br : Bθ : Bφ | 1 : 0.33 : 0.19 |
+| drift classes (quiet → disturbed) | 1 / 0.757 / 0.293 |
+| α_l2 | 4.95e-4 |
+| α_crosstrack | 0.044 (dipole stage) |
+| atom prior | τ0 1, β −1, sparsity ×4 |
+| CV: dipoles / atoms | 1.024 / 0.995 nT |
+
+**Test results** (its own 11 drift-stratified test passes):
+
+| model | Br | Bθ | Bφ | total |
+|---|---|---|---|---|
+| dipoles (same weights) | 0.533 | 1.039 | 0.829 | 0.827 |
+| **sparse atoms** | **0.469** | **1.028** | **0.811** | **0.803** |
+| atoms, 10 quiet passes | 0.473 | 0.840 | 0.849 | 0.741 |
+| atoms, 1 flagged pass | 0.438 | 1.95 | 0.405 | 1.177 |
+
+**Final all-pass model.**
+
+* Background striping at 18.7 km 1.08 / 1.01 / 1.03, essentially isotropic;
+  at the surface 1.16 / 0.79 / 1.58.
+* Peak |B| at 18.7 km 47.7 nT.
+* 40 passes flagged, 13 short.
+* 90% of the atom energy is in 0.07% of the atoms.
+
+**Comparison with §8.6.** The two runs use different test passes, because the
+drift-based stratification is re-derived, so their totals (0.803 vs 0.917) are
+not comparable. The quiet-pass accuracy is the same (0.741 vs 0.740 nT), and
+the atoms again beat dipoles (−2.9%, Br −12%). The 25–60 km band is weighted
+much more heavily (28 vs 4–6 before), and the drift-class weights are milder
+(1 / 0.76 / 0.29). This is the first run with no inherited settings and no
+residual striping, so it is the adopted reference.
+
 ---
 
 ## 9. Field strength at Reiner Gamma and comparison with Ravat et al. 2020
@@ -616,18 +678,24 @@ The atom-model rows are from the first stratified atom fit
 
 ## 10. Choice of model and justification
 
-**Adopted: sparse phase-space atoms (×4 sparsity) + per-pass linear-drift
-IMF projection + three drift classes weighted 1 / 0.426 / 0.170**,
-gradient-dominated data weights, on the drift-stratified split
-(`output/reiner_gamma_atoms_drift_search/`).
+**Adopted: the full end-to-end run (`run_full.py`, §8.8).**
+
+* **Model:** sparse phase-space atoms (×4 sparsity) with per-pass
+  linear-drift IMF projection and three drift classes. All data weights,
+  including the drift classes, are searched within the run, on wake data with
+  a drift-stratified split.
+* **Outputs:** `output/reiner_gamma_full/` (maps from the all-pass refit).
+* **Settings for runs on the earlier split:** the §8.6 model
+  (`reiner_gamma_atoms_drift_search/`) remains the reference.
 
 ### Why this model
 
-1. **Lowest error where it can be judged honestly.** It has the best test
-   score on the untouched, drift-stratified test set: 0.917 nT against 0.925
-   (atoms with reused drift weights), 0.938 (atoms), 0.939 (dipoles + drift)
-   and 0.955 (dipoles). It is also best in CV (0.962, tied with the
-   reused-weight atoms).
+1. **Lowest error where it can be judged honestly.**
+   * On its own untouched, drift-stratified test set: 0.803 nT against 0.827
+     for dipoles with the same weights.
+   * On the earlier split, the same recipe with inherited weights (§8.6) was
+     best among five alternatives: 0.917 against 0.925–0.955.
+   * The quiet-pass accuracy agrees across the two runs (0.741 vs 0.740 nT).
 2. **The ranking is consistent across independent comparisons.** Atoms beat
    the cross-track dipoles on every split we tried:
 
@@ -637,8 +705,9 @@ gradient-dominated data weights, on the drift-stratified split
    | random test split | 1.382 | 1.389 |
    | stratified test split | 0.938 | 0.955 |
    | stratified, with drift weighting | 0.925 (0.917 re-searched) | 0.939 |
+   | full run (own split, all weights searched) | 0.803 | 0.827 |
 
-   The margin is small (1–2.5%) but always in the same direction, and largest
+   The margin is small (1–3%) but always in the same direction, and largest
    in Br (6–24%), the component that carries the anomaly most clearly (§5.1).
 3. **Each ingredient is physically motivated and validated separately:**
    * *IMF projection:* the fitted per-pass fields match propagated ACE
@@ -673,23 +742,18 @@ feed the atom model.
 
 * **Small margins.** The 11 test passes are a small sample; the atoms' margin
   is consistent but within what one split could produce.
-* **Striping:** the adopted model's background striping (1.49 / 1.31 / 1.25)
-  is a little lower than the cross-track dipoles' (1.64 / 1.28 / 1.39), but
-  not as low as the first ×4 atom fit on the random split (1.06 / 1.21 /
-  0.83).
-* **Inherited weights:** band, type and component weights were tuned on the
-  dipole system and reused; τ0 and β were not re-searched together with the
-  drift classes. The drift-class weights *were* re-searched on the atoms
-  (§8.6).
-* **Reproduction:** `run_phase_space.py` builds drift classes from
-  `pass_metrics.csv` (drift from the 12.5 km dipole model). The adopted
-  output used drift refitted from the atom model (ρ = 0.993), so a rerun
-  reproduces it closely but not bit for bit.
+* **Data weights are searched with the dipole system.** In the full run the
+  band, type, component and drift-class weights come from the dipole search
+  within the same run (searching them with atoms would cost about 40×). The
+  atom prior (τ0, β, sparsity) is searched on top of them.
+* **Resolved by the full run:** inherited settings from separate runs,
+  residual striping (now about 1.0), and chained reproduction (now one
+  command).
 
 ### How to report accuracy
 
-* About **0.74 nT RMSE on quiet low-altitude passes**.
-* Flagged disturbed passes reported separately: about 1.8 nT, almost all in
+* About **0.74 nT RMSE on quiet low-altitude passes** (both runs).
+* Flagged disturbed passes reported separately: 1.2–1.8 nT, almost all in
   Bθ.
 * Field strengths at 18.7 km or at a stated surface resolution.
 
@@ -733,7 +797,8 @@ feed the atom model.
 | `quality_weighting.py` | Brms vs drift class weighting (stratified split) | `quality/` |
 | `exclude_disturbed.py` | disturbance metrics and exclusion test | `exclude_disturbed/` |
 | `all_passes.py` | dayside and magnetotail passes added as weighted classes (rejected) | `reiner_gamma_all_passes/` |
-| `search_drift_classes.py` | re-search of drift classes and weights for the atoms (**adopted output**) | `reiner_gamma_atoms_drift_search/` |
+| `search_drift_classes.py` | re-search of drift classes and weights for the atoms (§8.6) | `reiner_gamma_atoms_drift_search/` |
+| **`run_full.py`** | **adopted pipeline, end to end, wake only** (§8.8) | **`reiner_gamma_full/`** |
 
 **Earlier runs kept for comparison:**
 
@@ -745,8 +810,16 @@ feed the atom model.
 | `reiner_gamma_phase_space/`, `reiner_gamma_phase_space_test/` | first atom fits |
 | `reiner_gamma_atoms_stratified/` | atoms without drift weighting |
 
-**Reproduce the adopted model** from the repository root. Each step feeds the
-next:
+**Reproduce the adopted model** from the repository root. It reuses the cached
+wake dataset; add `--rebuild` to rescan the 9 Hz archive. It takes about 25 min
+on an M4 Max:
+
+```bash
+python examples/lp9hz_gradient/run_full.py
+```
+
+**Earlier chained runs (§8.6 model and the experiments)**, each step feeding
+the next:
 
 ```bash
 E=examples/lp9hz_gradient; O=$E/output
