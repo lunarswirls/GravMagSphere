@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/avatars/gravmagsphere_social_preview.png" width="200" alt="GravMagSphere logo"></p>
+<p align="center"><img src="docs/avatars/gravmagsphere_social_preview.png" height="400" alt="GravMagSphere logo"></p>
 
 # GravMagSphere
 
