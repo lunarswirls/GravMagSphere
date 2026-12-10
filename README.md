@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/avatars/gravmagsphere_avatar_forward_model.png" width="200" alt="GravMagSphere logo"></p>
+
 # GravMagSphere
 
 GravMagSphere is a modernized Fortran magnetic and gravity solver and inversion toolkit. Its Python frontend, the `gravmagpy` package, provides source geometry, observation ingestion, bounded inversion, model execution, diagnostics, and plotting. Fortran provides the numerical field solvers and equivalent-dipole fitter.
