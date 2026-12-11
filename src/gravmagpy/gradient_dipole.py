@@ -624,13 +624,23 @@ def _pass_chunks(pass_id, max_samples):
 
 # ---------------------------------------------------------------- normal equations
 
+def _gram(rows):
+    """rows^T rows (full symmetric) with one BLAS syrk on the upper triangle."""
+    from scipy.linalg.blas import dsyrk
+    upper = dsyrk(1.0, rows.T, trans=0, lower=0)  # rows is C-contiguous, so rows.T is Fortran-ordered (P, n)
+    return np.triu(upper) + np.triu(upper, 1).T
+
+
 class NormalEquations:
     """Per-group normal equations with fold contributions and held-out rows."""
 
     def __init__(self, data, grid, *, component_groups=True, library=None, chunk_samples=3000,
                  max_memory_mib=24576, vector_mask=None, pair_mask=None, crosstrack_altitude_km=0.0,
-                 crosstrack_order=1):
+                 crosstrack_order=1, low_rank_folds=False):
         self.data, self.grid = data, grid
+        # low_rank_folds: keep each CV fold's whitened rows R instead of its (P, P) matrices and
+        # subtract R^T W R when assembling; exact, far less memory when held-out rows << P x groups
+        self.low_rank_folds = bool(low_rank_folds)
         self.library = str(library or build_fortran("orbital"))
         self.nparam = 3 * len(grid["source_xyz_km"])
         self.nbands = len(data["band_edges_km"]) - 1
@@ -643,7 +653,11 @@ class NormalEquations:
         ngroups = self.nbands * 2 * self.ncomp * self.nquality
         fold_groups = self._fold_group_count()
         eval_rows = 3 * (int(data["evaluate"].sum()) + int(data["evaluate_pair"].sum()))
-        estimate = 8 * (self.nparam**2 * (ngroups + fold_groups + 4) + eval_rows * self.nparam) / 1024**2
+        if self.low_rank_folds:
+            fold_rows = 3 * (int(np.sum(data["sample_fold"] >= 0)) + int(np.sum(data["pair_fold"] >= 0)))
+            estimate = 8 * (self.nparam**2 * (ngroups + 4) + (fold_rows + eval_rows) * self.nparam) / 1024**2
+        else:
+            estimate = 8 * (self.nparam**2 * (ngroups + fold_groups + 4) + eval_rows * self.nparam) / 1024**2
         self.estimated_memory_mib = float(estimate)
         if estimate > max_memory_mib:
             raise ValueError(f"normal equations need about {estimate:.0f} MiB (> {max_memory_mib}); "
@@ -719,6 +733,18 @@ class NormalEquations:
         entry[2] += float(target @ target)
         entry[3] += len(rows)
 
+    def _add_rows(self, store, key, rows, target):
+        """Low-rank fold storage: keep the whitened rows; matrices are formed at assembly."""
+        if not len(rows):
+            return
+        if key not in store:
+            store[key] = [[], np.zeros(self.nparam), 0.0, 0]
+        entry = store[key]
+        entry[0].append(np.ascontiguousarray(rows))
+        entry[1] += rows.T @ target
+        entry[2] += float(target @ target)
+        entry[3] += len(rows)
+
     def _accumulate(self):
         d = self.data
         sources = self.grid["source_xyz_km"]
@@ -765,7 +791,8 @@ class NormalEquations:
                             self._add(self.total, g, rows[selected], target[selected])
                             for f in np.unique(fold[selected & (fold >= 0)]):
                                 chosen = selected & (fold == f)
-                                self._add(self.folds, (int(f), g), rows[chosen], target[chosen])
+                                add = self._add_rows if self.low_rank_folds else self._add
+                                add(self.folds, (int(f), g), rows[chosen], target[chosen])
                 for f in np.unique(fold[evaluate]):
                     chosen = evaluate & (fold == f)
                     store = self.eval_vector if kind == 0 else self.eval_gradient
@@ -778,6 +805,9 @@ class NormalEquations:
                         eval_obs = project_external(eval_obs, d, ids[chosen], mode=score_mode)
                     store[int(f)].append((ids[chosen], np.array(eval_rows), eval_obs))
             del kernel, gradient, vector_rows, gradient_rows
+        if self.low_rank_folds:
+            for entry in self.folds.values():
+                entry[0] = np.concatenate(entry[0])
         for store in (self.eval_vector, self.eval_gradient):
             for f, parts in store.items():
                 if parts:
@@ -804,14 +834,20 @@ class NormalEquations:
         w = self.group_weights(weights)
         matrix = np.zeros((self.nparam, self.nparam))
         rhs = np.zeros(self.nparam)
+        held_out = []
         for g, value in w.items():
             if value == 0:
                 continue
             matrix += value * self.total[g][0]
             rhs += value * self.total[g][1]
             if fold is not None and (fold, g) in self.folds:
-                matrix -= value * self.folds[(fold, g)][0]
                 rhs -= value * self.folds[(fold, g)][1]
+                if self.low_rank_folds:
+                    held_out.append(np.sqrt(value) * self.folds[(fold, g)][0])
+                else:
+                    matrix -= value * self.folds[(fold, g)][0]
+        if held_out:
+            matrix -= _gram(np.concatenate(held_out))
         return matrix, rhs
 
     def _solve_spd(self, system, rhs, what):
@@ -1123,12 +1159,13 @@ def build_system(observations, *, bounds, spacing_km=10.0, depth_km=5.0, band_ed
                  external_field="linear", crosstrack_altitude_km=0.0, crosstrack_order=1, test_fraction=0.0,
                  external_knot_s=60.0, score_external=None, project_gradient_drift=False, quality=None,
                  quality_classes=1, stratify=None, quality_given=False, fold_override=None, score_mask=None,
-                 screen_by_class=False):
+                 screen_by_class=False, low_rank_folds=False):
     """Prepare data, the dipole grid and screened per-group normal equations.
 
     Returns (data, grid, system, screening table, timings). Shared by the
     dipole-grid search and the phase-space atom inversion so both use the same
-    data, external-field projection, screening and folds.
+    data, external-field projection, screening and folds. low_rank_folds stores the CV
+    folds' rows instead of their matrices (exact; for regions whose matrices do not fit).
     """
     library = str(library or build_fortran("orbital"))
     timings = {}
@@ -1146,7 +1183,7 @@ def build_system(observations, *, bounds, spacing_km=10.0, depth_km=5.0, band_ed
     started = time.perf_counter()
     crosstrack = dict(crosstrack_altitude_km=crosstrack_altitude_km, crosstrack_order=crosstrack_order)
     system = NormalEquations(data, grid, component_groups=component_groups, library=library, max_memory_mib=max_memory_mib,
-                             **crosstrack)
+                             low_rank_folds=low_rank_folds, **crosstrack)
     timings["accumulate_s"] = time.perf_counter() - started
     screening = pd.DataFrame()
     if screen:
@@ -1155,9 +1192,10 @@ def build_system(observations, *, bounds, spacing_km=10.0, depth_km=5.0, band_ed
                    "component": np.ones(3), "alpha_l2": 1e-2}
         vector_mask, pair_mask, screening = screen_outliers(system, neutral, cutoff=screen_cutoff,
                                                             by_class=screen_by_class)
+        del system  # free the unscreened matrices before rebuilding (peak memory would otherwise double)
         system = NormalEquations(data, grid, component_groups=component_groups, library=library,
                                  max_memory_mib=max_memory_mib, vector_mask=vector_mask, pair_mask=pair_mask,
-                                 **crosstrack)
+                                 low_rank_folds=low_rank_folds, **crosstrack)
         timings["screen_s"] = time.perf_counter() - started
     return data, grid, system, screening, timings
 

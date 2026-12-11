@@ -124,6 +124,28 @@ class GradientDipoleTests(unittest.TestCase):
                                     np.concatenate(targets + [np.zeros(len(surface) + len(crosstrack))]), rcond=None)[0]
             np.testing.assert_allclose(model, dense, rtol=1e-6, atol=1e-8 * np.abs(dense).max())
 
+    def test_low_rank_folds_equal_stored_fold_matrices(self):
+        obs = self.observations()
+        rng = np.random.default_rng(4)
+        data = prepare_multialtitude_data(obs, band_edges_km=(0, 25, 60, 120), n_folds=3, lag_s=5,
+                                          quality=rng.uniform(0, 1, len(obs["xyz_km"])), quality_classes=2,
+                                          test_fraction=0.25, seed=2)
+        grid = sphere_dipole_grid((301, 5.5, 303, 8.5), spacing_km=25, depth_km=5)
+        dense = NormalEquations(data, grid, library=self.library, chunk_samples=200)
+        low = NormalEquations(data, grid, library=self.library, chunk_samples=200, low_rank_folds=True)
+        self.assertTrue(all(entry[0].ndim == 2 and entry[0].shape[1] == dense.nparam for entry in low.folds.values()))
+        weights = {"band": np.array([1.0, 0.5, 2.0]), "type": np.array([0.3, 1.0]),
+                   "component": np.array([1.0, 2.0, 0.5]), "alpha_l2": 0.05, "alpha_crosstrack": 0.3,
+                   "quality": np.array([1.0, 0.2])}
+        for fold in (None, 0, 2):
+            a, ra = dense.assemble(weights, fold)
+            b, rb = low.assemble(weights, fold)
+            np.testing.assert_allclose(b, a, rtol=0, atol=1e-12 * np.abs(a).max())
+            np.testing.assert_allclose(rb, ra, rtol=0, atol=1e-12 * np.abs(ra).max())
+        first, second = dense.evaluate(weights), low.evaluate(weights)
+        for key in first:
+            np.testing.assert_allclose(second[key], first[key], rtol=1e-9)
+
     def test_external_projection_equals_joint_nuisance_fit_and_cost_ignores_imf(self):
         obs = self.observations()
         grid = sphere_dipole_grid((301, 5.5, 303, 8.5), spacing_km=25, depth_km=5)

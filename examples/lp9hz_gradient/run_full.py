@@ -120,6 +120,8 @@ def main():
     parser.add_argument("--strength-factors", nargs="+", type=float, default=(2.0, 4.0, 8.0))
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--memory-mib", type=float, default=46080)
+    parser.add_argument("--low-rank-folds", action="store_true",
+                        help="store CV folds as whitened rows, not matrices (exact; for large regions)")
     parser.add_argument("--resume-final", action="store_true",
                         help="skip stages 2-6 and redo the final refit from the saved state.json")
     parser.add_argument("--output", default=str(HERE / "output/reiner_gamma_full"))
@@ -144,7 +146,7 @@ def main():
         f"{table.altitude_km.min():.1f}-{table.altitude_km.max():.1f} km")
     common = dict(bounds=args.data_bounds, spacing_km=args.spacing_km, depth_km=args.depth_km,
                   band_edges_km=tuple(args.band_edges), seed=args.seed, max_memory_mib=args.memory_mib,
-                  external_field="linear", test_fraction=args.test_fraction)
+                  external_field="linear", test_fraction=args.test_fraction, low_rank_folds=args.low_rank_folds)
 
     state_path = output / "state.json"
     if args.resume_final:
