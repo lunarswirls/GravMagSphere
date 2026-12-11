@@ -96,6 +96,44 @@ contains
       end do
     end do
   end subroutine dipole_field
+  subroutine dipole_kernel(nobs, nsource, xyz_km, source_xyz_km, kernel, status) &
+      bind(c, name="dipole_kernel")
+    ! Field in nT per unit point-dipole moment (A m^2), planet-fixed XYZ.
+    ! B = mu0/(4 pi) * (3 (m.d) d / |d|^2 - m) / |d|^3 with d in metres.
+    ! Kernel layout matches a C-contiguous Python (nobs,3,nsource,3) array:
+    ! observed field component, source, moment component.
+    integer(c_int), value, intent(in) :: nobs, nsource
+    real(c_double), intent(in) :: xyz_km(3,nobs), source_xyz_km(3,nsource)
+    real(c_double), intent(out) :: kernel(3,nsource,3,nobs)
+    integer(c_int), intent(out) :: status
+    integer :: i, j, a, b
+    real(c_double) :: delta(3), distance2, scale
+    status = 0
+    kernel = 0.0_c_double
+    if (nobs < 1 .or. nsource < 1) then
+      status = 1
+      return
+    end if
+    do i = 1, nobs
+      do j = 1, nsource
+        delta = (xyz_km(:,i) - source_xyz_km(:,j)) * 1000.0_c_double
+        distance2 = sum(delta**2)
+        if (distance2 <= 1.0e-12_c_double) then
+          status = 2
+          return
+        end if
+        ! mu0/(4*pi) times tesla-to-nt is 100
+        scale = 100.0_c_double / (distance2 * sqrt(distance2))
+        do a = 1, 3
+          do b = 1, 3
+            kernel(b,j,a,i) = scale * 3.0_c_double * delta(a) * delta(b) / distance2
+          end do
+          kernel(a,j,a,i) = kernel(a,j,a,i) - scale
+        end do
+      end do
+    end do
+  end subroutine dipole_kernel
+
   subroutine monopole_kernel(nobs, nsource, xyz_km, source_xyz_km, kernel, status) &
       bind(c, name="monopole_kernel")
     ! Equivalent magnetic charges q in nT km^2: B=q*(x-s)/|x-s|^3.
