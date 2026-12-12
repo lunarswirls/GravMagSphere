@@ -163,12 +163,29 @@ def evaluate_atoms(system, weights, phi, tau, *, sparse=None, iterations=10, dip
 
 def fit_phase_space(system, weights, phi, table, *, tau0_grid=None, beta_grid=(-1.0, 0.0, 1.0, 2.0),
                     strength_factors=(0.25, 1.0, 4.0), epsilon_factors=(0.05, 0.3), iterations=10,
-                    dipole_penalties=False, progress=None):
-    """Stage A grid search (tau0, beta), then stage B sparse search, then refit on all data."""
+                    dipole_penalties=False, progress=None, completed=None):
+    """Stage A grid search (tau0, beta), then stage B sparse search, then refit on all data.
+
+    completed: rows of evaluations already done (e.g. from a checkpoint of an interrupted run); a grid point
+    with a matching row is not evaluated again and ``progress`` is not called for it.
+    """
     tau0_grid = np.logspace(-2, 2, 9) if tau0_grid is None else np.asarray(tau0_grid, float)
+    done = list(completed or [])
+
+    def previous(stage, **keys):
+        for row in done:
+            if row.get("stage") == stage and all(np.isclose(np.nan if row.get(k) is None else float(row[k]), v)
+                                                 for k, v in keys.items()):
+                return row
+        return None
+
     rows = []
     for beta in beta_grid:
         for tau0 in tau0_grid:
+            row = previous("A", tau0=tau0, beta=beta)
+            if row is not None:
+                rows.append(row)
+                continue
             started = time.perf_counter()
             tau = scale_tau(table, tau0, beta)
             metrics = evaluate_atoms(system, weights, phi, tau, dipole_penalties=dipole_penalties)
@@ -188,6 +205,11 @@ def fit_phase_space(system, weights, phi, table, *, tau0_grid=None, beta_grid=(-
     typical = float(np.sqrt(np.mean((c_a / tau) ** 2)))
     for factor in strength_factors:
         for eps_factor in epsilon_factors:
+            row = previous("B", tau0=best_a["tau0"], beta=best_a["beta"], strength_factor=factor,
+                           epsilon_factor=eps_factor)
+            if row is not None:
+                rows.append(row)
+                continue
             started = time.perf_counter()
             sparse = {"strength": factor * typical, "epsilon": eps_factor * typical}
             metrics = evaluate_atoms(system, weights, phi, tau, sparse=sparse, iterations=iterations,
