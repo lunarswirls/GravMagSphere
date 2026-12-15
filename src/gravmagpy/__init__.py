@@ -13,6 +13,9 @@ from .ravat import (along_track_differences, regional_monopole_grid, fit_ravat_l
 from .lp9hz import build_regional_9hz_dataset, load_regional_9hz_dataset, read_pds4_arrays
 from .gradient_dipole import (sphere_dipole_grid, prepare_multialtitude_data, fit_multialtitude_dipoles,
                               predict_dipole_grid_field, save_multialtitude_fit, surface_maps)
+from .gauss_coefficients import (read_gauss_coefficients, schmidt_legendre, gauss_angular_terms,
+                                 gauss_field_from_terms, predict_gauss_field, gauss_potential,
+                                 dipole_gauss_coefficients)
 
 __all__ = [
     "load_lpmag_csv", "predict_field", "fit_sources", "save_fit", "build_fortran", "run_fortran",
@@ -27,4 +30,6 @@ __all__ = [
     "build_regional_9hz_dataset", "load_regional_9hz_dataset", "read_pds4_arrays",
     "sphere_dipole_grid", "prepare_multialtitude_data", "fit_multialtitude_dipoles",
     "predict_dipole_grid_field", "save_multialtitude_fit", "surface_maps",
+    "read_gauss_coefficients", "schmidt_legendre", "gauss_angular_terms", "gauss_field_from_terms",
+    "predict_gauss_field", "gauss_potential", "dipole_gauss_coefficients",
 ]

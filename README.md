@@ -93,6 +93,25 @@ write_model_input(model, "output/equivalent_layer.in")
 
 Use `block` or `polygon` for individual magnetic or gravity volumes. `fit_equivalent_sources(observations, depth_km=10, spacing_deg=(1, 1))` calls the Fortran dipole-grid fitter, using the same observation dictionary as `load_lpmag_csv`. It estimates point-dipole moments on a fixed grid; `fit_sources` instead optimizes finite-volume geometry. See the [Python modeling guide](docs/sphere.md) for runnable examples, units, regularization, and import/export.
 
+### Spherical-harmonic (Gauss coefficient) crustal models
+
+`read_gauss_coefficients` reads `n m g h` files [nT] such as Ravat et al. (2020) `LP1999_L1_d450.cof` (reference radius taken from its SHTOOLS-style header) or Purucker's `Sequential.cof` (no header: pass `radius_km`). The expansion is Schmidt semi-normalised, without the Condon-Shortley phase, with B = -grad V. `predict_gauss_field` returns the same `xyz_nt` / `rtp_nt` / `total_nt` dictionary as `predict_dipole_grid_field`. On maps, `gauss_angular_terms` runs the Legendre recursion once per point set; `gauss_field_from_terms` then gives any radius, scale factor, degree band or degree taper (`weights=w_n`) cheaply:
+
+```python
+import numpy as np
+from gravmagpy import read_gauss_coefficients, gauss_angular_terms, gauss_field_from_terms, predict_gauss_field
+
+ravat = read_gauss_coefficients("LP1999_L1_d450.cof")                    # radius_km 1737.4 from the header
+lat, lon = np.meshgrid(np.linspace(1, 14, 261), np.linspace(296, 308, 241), indexing="ij")
+terms = gauss_angular_terms(ravat, lat, lon, workers=8)                  # per-degree sums, radius-independent
+b30 = gauss_field_from_terms(terms, 1737.4 + 30, reference_radius_km=1737.4, factor=1.35)   # (..., 3) Br, Btheta, Bphi
+b30_low = gauss_field_from_terms(terms, 1737.4 + 30, reference_radius_km=1737.4, nmax=200)  # degrees 1-200 only
+```
+
+`dipole_gauss_coefficients(source_xyz_km, moments, nmax)` gives the exact Gauss coefficients of point dipoles, e.g. a `fit_multialtitude_dipoles` solution. Truncated to a model's degree, it shows the dipole field at that model's resolution, which is the fair comparison close above shallow sources.
+
+Tests: `tests/test_gauss_coefficients.py` (Schmidt functions vs scipy and their normalisation, the degree-1 point-dipole limit, B = -grad V by finite differences, file reading, dipole coefficients vs the Fortran dipole kernel).
+
 ## Fortran input-card models
 
 ```python
