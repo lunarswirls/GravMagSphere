@@ -53,17 +53,17 @@ data/spice_kernels/         SPICE kernels, separate from package code
 
 ## Install
 
-Use a virtual environment and an installed `gfortran` compiler:
+Use a virtual environment and an installed `gfortran` compiler, e.g.:
 
 ```bash
-/Users/danywaller/code/venvs/gravmagpy/bin/python -m pip install -e '.[plot]'
+/user/venvs/gravmagpy/bin/python -m pip install -e '.[plot]'
 ```
 
 To run the numerical checks, install the validation dependency and execute the test suite:
 
 ```bash
-/Users/danywaller/code/venvs/gravmagpy/bin/python -m pip install -e '.[plot,validation]'
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MPLBACKEND=Agg /Users/danywaller/code/venvs/gravmagpy/bin/python -m unittest discover -s tests -v
+/user/venvs/gravmagpy/bin/python -m pip install -e '.[plot,validation]'
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MPLBACKEND=Agg /user/venvs/gravmagpy/bin/python -m unittest discover -s tests -v
 ```
 
 Gauss–Legendre option 2 retains the recent Schmidt implementation and its recorded test results. Option 3 extends the same routines to geodetic fully normalized harmonics. Select with `solver_options={"normalization": 1}`, `2`, or `3`; the default is `1`. [Normalization and migration checks](diagnostics/normalization_migration.md) explain the preserved methods.
