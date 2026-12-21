@@ -51,9 +51,9 @@ gfortran -std=f2008 -O2 -J"${MODDIR}" -I"${MODDIR}" \
   "${source_dir}/gravmag_xyz_to_brtp.f90" \
   -o "${ROOT_DIR}/gravmag_xyz_to_brtp"
 
-# compile the existing optional dipole-grid workflow too
+echo "+ building gravmag_sphere_dipole_grid_fit"
 gfortran -std=f2008 -O2 -J"${MODDIR}" -I"${MODDIR}" \
   "${source_dir}/gravmag_paths.f90" "${source_dir}/gravmag_sphere_dipole_grid_fit.f90" \
-  -o "${ROOT_DIR}/dipole_fit_test/gravmag_sphere_dipole_grid_fit"
+  -o "${ROOT_DIR}/gravmag_sphere_dipole_grid_fit"
 
 echo "Build complete."

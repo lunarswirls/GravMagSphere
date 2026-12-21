@@ -127,18 +127,18 @@ charges should not be interpreted or extrapolated as a global magnetic model.
 From the repository root (requires gfortran, NumPy, SciPy, pandas; Matplotlib for plots):
 
 ```bash
-.venv/bin/python examples/ravat_l2resl1/run.py --demo --plot
+.venv/bin/python diagnostics/ravat_l2resl1/run.py --demo --plot
 ```
 
 The demo uses stronger L1 damping to avoid large unsupported edge peaks; low data misfit alone is insufficient for downward continuation. This uses a reproducible **analytic dipole** truth at 30 km altitude, adds noise and
 small pass offsets, and fits equivalent monopoles. It is a synthetic method check,
 not a reconstruction of the published Reiner Gamma inversion. The supplied notebook
-`examples/ravat_l2resl1_pipeline.ipynb` runs this same example and displays its stages.
+`diagnostics/ravat_l2resl1/ravat_l2resl1_pipeline.ipynb` runs this same example and displays its stages.
 
 For already selected real observations (damping values below are illustrative only):
 
 ```bash
-.venv/bin/python examples/ravat_l2resl1/run.py \
+.venv/bin/python diagnostics/ravat_l2resl1/run.py \
   --observations /path/to/selected_regional_lp.csv --selection-confirmed \
   --bounds 295 0 310 15 --spacing-km 8.7 --depth-km 10 \
   --alpha-l2 0.2 --alpha-l1 2.0 --sigma-nt 0.1 \
@@ -160,7 +160,7 @@ before using the output. To reload for new positions:
 ```python
 import numpy as np
 from gravmagpy import predict_ravat_field
-with np.load('examples/ravat_l2resl1/output/solution.npz') as solution:
+with np.load('diagnostics/ravat_l2resl1/output/solution.npz') as solution:
     prediction = predict_ravat_field(xyz_km, solution)
 ```
 
@@ -189,10 +189,10 @@ With a 1000-iteration cap, both stages converge for this dataset; the notebook
 reports the actual histories and stores outputs under `output/filtered_wake`.
 
 ```bash
-.venv/bin/python examples/ravat_l2resl1/run.py \
+.venv/bin/python diagnostics/ravat_l2resl1/run.py \
   --wake-dir /Users/danywaller/Projects/moon/lpmag_l1b_5s_avg/lp_mag_nightside_filtering/filtered_wake \
   --alpha-l2 0.2 --alpha-l1 2 --sigma-nt 1 --iterations 1000 --plot \
-  --output examples/ravat_l2resl1/output/filtered_wake
+  --output diagnostics/ravat_l2resl1/output/filtered_wake
 ```
 
 Alternatively pass the child directory directly. This explicit wake-directory

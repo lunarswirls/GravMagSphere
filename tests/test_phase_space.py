@@ -74,6 +74,17 @@ class PhaseSpaceTests(unittest.TestCase):
                                  strength_factors=(1.0,), epsilon_factors=(0.3,), iterations=4)
         history = result["history"]
         self.assertEqual(len(history), 5)
+        # A worse sparse candidate stays optional unless the caller explicitly requests it.
+        completed = history.to_dict("records")
+        completed[-1]["cost_nt"] = history.cost_nt.max() + 1
+        settings = dict(tau0_grid=(0.3, 3.0), beta_grid=(0.0, 1.0), strength_factors=(1.0,),
+                        epsilon_factors=(0.3,), iterations=4, completed=completed)
+        normal = fit_phase_space(system, weights, phi, table, **settings)
+        self.assertFalse(normal["used_sparse"])
+        sparse = fit_phase_space(system, weights, phi, table, sparse_only=True, **settings)
+        self.assertTrue(sparse["used_sparse"])
+        self.assertFalse(sparse["sparse_history"].empty)
+        np.testing.assert_allclose(sparse["model"], phi @ sparse["coefficients"], atol=1e-8)
         best = history["cost_nt"].min()
         signal = np.sqrt(np.mean(data["vector_nt"][data["band"] == 0] ** 2))
         self.assertLess(best, 0.5 * signal)

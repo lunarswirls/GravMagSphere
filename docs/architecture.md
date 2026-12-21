@@ -20,7 +20,7 @@ src/gravmagpy/              reusable Python package
   utils/                   compilation, execution, path, and coordinate utilities
 fortran/                   numerical kernels, executable programs, and path utilities
 examples/                  configured workflows, input models, and notebooks
-diagnostics/               cross-solver comparisons, benchmarks, and reference products
+diagnostics/               analytical checks, solver convergence, benchmarks and inversion studies
 tests/                     numerical, interface, georeferencing, and path checks
 data/spice_kernels/         kernels and metakernel for coordinate workflows
 docs/                      modeling, data, mapping, and execution guides

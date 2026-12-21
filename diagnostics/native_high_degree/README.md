@@ -7,8 +7,10 @@ The recorded completed sweep reaches degree 10,000. The full stopping record is 
 Run from the GravMagSphere repository using the existing `gravmagpy` Python environment:
 
 ```sh
-OMP_NUM_THREADS=8 MPLBACKEND=Agg /Users/danywaller/code/venvs/gravmagpy/bin/python diagnostics/native_high_degree.py
+OMP_NUM_THREADS=8 MPLBACKEND=Agg python diagnostics/native_high_degree/native_high_degree.py
 ```
+
+New results go to `diagnostics/native_high_degree/output/`. Set `GRAVMAG_NATIVE_DESTINATION` to use another directory.
 
 A single integer argument runs only that degree. With no argument, the script tries 600, 1200, 2800, 4096, 5600, 8192, 10000, 11200, 14000, 18000, and 22000, stopping at the first failed check or resource bound. The limit is 1800 wall seconds for the entire protocol at each degree, including both source-field modes. The estimated workspace ceiling is 32768 MiB. The implementation's default workspace limit is 16384 MiB. The validation explicitly raises it while leaving half of the machine's 64 GiB physical memory outside this estimate.
 

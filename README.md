@@ -16,7 +16,7 @@ The toolkit models finite blocks, polygonal bodies, and source layers on a spher
 | `orbital` | `orbital.f90` shared library | Evaluates magnetic volume kernels at arbitrary observation positions for prediction and inversion |
 | `dipole_grid` | `gravmag_sphere_dipole_grid_fit` | Fits equivalent magnetic point-dipole moments on a fixed source grid |
 
-Choose a grid method with `run_sphere_model(..., solver="direct_sum")`, `solver="spectral"`, or `solver="gauss_legendre"`. Direct summation field calculations use single precision; the spectral, Gauss–Legendre, and orbital kernels use double precision. Resolution controls differ by method, so compare refined solutions when assessing accuracy. The [modeling guide](docs/sphere.md) and [solver comparison](diagnostics/gauss_legendre_comparison/README.md) describe controls and limits.
+Choose a grid method with `run_sphere_model(..., solver="direct_sum")`, `solver="spectral"`, or `solver="gauss_legendre"`. Direct summation field calculations use single precision; the spectral, Gauss–Legendre, and orbital kernels use double precision. Resolution controls differ by method, so compare refined solutions when assessing accuracy. The [modeling guide](docs/sphere.md) and [solver comparison](diagnostics/README.md#solver-convergence) describe controls and limits.
 
 `direct_sum` models extended blocks and polygonal bodies. Its magnetic surface patches and gravity volume cells are represented by weighted points for numerical integration; those points are determined by the body geometry and mesh resolution.
 
@@ -43,9 +43,10 @@ fortran/
   orbital.f90              shared-library kernel for arbitrary spacecraft positions
   gravmag_sphere_*.f90      direct summation, spectral, quadrature, and dipole-fit backends
   gravmag_xyz_to_brtp.f90   Cartesian-to-spherical field conversion
-examples/                  test cases, notebooks, shell workflows, and saved results
-  lpmag/                   real wake-data and synthetic recovery workflows
-diagnostics/               benchmark/comparison scripts, external-solver inputs, reports, plots
+examples/                  introductory models, notebooks and solver launchers
+data/                      advanced case studies, observation workflows and datasets
+Projects/moon/             Reiner Gamma models, visualization and comparisons
+diagnostics/               analytical checks, solver convergence, benchmarks and inversion studies
 docs/                      architecture, modeling, mapping, and execution guides
 tests/                     numerical and integration checks
 data/spice_kernels/         SPICE kernels, separate from package code
@@ -59,14 +60,14 @@ Use a virtual environment and an installed `gfortran` compiler, e.g.:
 /user/venvs/gravmagpy/bin/python -m pip install -e '.[plot]'
 ```
 
-To run the numerical checks, install the validation dependency and execute the test suite:
+To run the numerical checks, install the validation dependencies and execute the test suite.
 
 ```bash
 /user/venvs/gravmagpy/bin/python -m pip install -e '.[plot,validation]'
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MPLBACKEND=Agg /user/venvs/gravmagpy/bin/python -m unittest discover -s tests -v
 ```
 
-Gauss–Legendre option 2 retains the recent Schmidt implementation and its recorded test results. Option 3 extends the same routines to geodetic fully normalized harmonics. Select with `solver_options={"normalization": 1}`, `2`, or `3`; the default is `1`. [Normalization and migration checks](diagnostics/normalization_migration.md) explain the preserved methods.
+Gauss–Legendre option 2 retains the recent Schmidt implementation and its recorded test results. Option 3 extends the same routines to geodetic fully normalized harmonics. Select with `solver_options={"normalization": 1}`, `2`, or `3`; the default is `1`. [Normalization and migration checks](docs/normalization_migration.md) explain the preserved methods.
 
 The historical Schmidt [native high-degree benchmark](diagnostics/native_high_degree/README.md) completed the full validation protocol at degrees 600, 1200, 2800, 4096, 5600, 8192, and 10000. Degree 10,000 took 27.79 minutes with eight threads on an Apple M4 Max. Degree 11200 passed the transform and gravity checks but reached the 30-minute protocol limit during the magnetic check.
 
@@ -118,14 +119,14 @@ Tests: `tests/test_gauss_coefficients.py` (Schmidt functions vs scipy and their 
 from gravmagpy import run_grid_model
 from gravmagpy.plotting import plot_fields
 
-input_path = 'examples/seafloor_spreading_cases/st_paul_symmetric_stripes.in'
+input_path = 'data/seafloor_spreading_cases/st_paul_symmetric_stripes.in'
 result = run_grid_model(input_path, radius_km=6371.2, solver='direct_sum', options=(1,))
 plot_fields(input_path, result['output_path'])
 ```
 
-`build_fortran` supports `orbital`, `direct_sum`, `spectral`, `gauss_legendre`, `xyz_to_brtp`, and `dipole_grid`. `run_fortran` exposes the positional interfaces. Shell runners work from `examples`; their builds resolve the canonical files directly under `fortran`. Fortran `.in` files are supported directly. See [architecture and development direction](docs/architecture.md) and the [solver guide](examples/README.md).
+`build_fortran` supports `orbital`, `direct_sum`, `spectral`, `gauss_legendre`, `xyz_to_brtp`, and `dipole_grid`. `run_fortran` exposes the positional interfaces. Shell runners work from `examples`; their builds resolve the canonical files directly under `fortran`. Fortran `.in` files are supported directly. See [architecture and development direction](docs/architecture.md) and the [solver guide](examples/README.md). See [advanced data workflows](data/README.md) for terrestrial and Lunar Prospector cases. The [Reiner Gamma project](Projects/moon/README.md) compares lunar magnetic models at three altitudes.
 
-Use `run_sphere_model(model, solver="gauss_legendre")` for the original volume method, or add `solver_options={"normalization": 2}` for Schmidt harmonics and `solver_options={"normalization": 3}` for fully normalized harmonics. Node orders and composite subdivisions are configurable, see the [Python modeling guide](docs/sphere.md). The [three-solver diagnostic report](diagnostics/gauss_legendre_comparison/README.md) compares quadrature convergence with direct_sum and pure spectral fields at surface, orbital and far-field altitudes.
+Use `run_sphere_model(model, solver="gauss_legendre")` for the original volume method, or add `solver_options={"normalization": 2}` for Schmidt harmonics and `solver_options={"normalization": 3}` for fully normalized harmonics. Node orders and composite subdivisions are configurable, see the [Python modeling guide](docs/sphere.md). The [solver convergence script](diagnostics/README.md#solver-convergence) compares all five methods on matching grids at surface, orbital and far-field altitudes.
 
 ## Fit orbital measurements
 
@@ -171,7 +172,7 @@ For geologic context maps, use `gravmagpy.maps.plot_equivalent_maps` to place th
 
 ## Tests and diagnostics
 
-Solver comparisons and compiler diagnostics are grouped in the top-level [diagnostics folder](diagnostics/README.md). Package regression tests are in `tests/`.
+Run `python diagnostics/run.py` to preview the [solver diagnostics](diagnostics/README.md). Add `--run` to execute them. Package regression tests are in `tests/`.
 
 Tests exercise the Fortran kernel against an independent point-dipole limit and the GravMagSphere surface-charge solver, quadrature convergence, magnetic cancellation, CSV handling, inversion, Python model/card compatibility, gravity and spectral calls, and equivalent-dipole fitting.
 

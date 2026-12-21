@@ -1,14 +1,14 @@
 # Whole-mission 9 Hz gradient inversion onto a spherical dipole grid
 
-> **Adopted model (2026-12-10): full end-to-end run** (`examples/lp9hz_gradient/run_full.py`,
-> wake passes only; output `examples/lp9hz_gradient/output/reiner_gamma_full/`).
+> **Adopted model (2026-12-10): full end-to-end run** (`data/lp9hz_gradient/run_full.py`,
+> wake passes only; output `data/lp9hz_gradient/output/reiner_gamma_full/`).
 >
 > * **Setup:** sparse phase-space atoms with every data weight (including
 >   three drift classes) searched in the same run.
 > * **Test score (11 untouched passes, own split):** 0.803 nT (Br 0.469 /
 >   Bθ 1.028 / Bφ 0.811), against 0.827 for dipoles. Quiet passes 0.741 nT.
 > * **Striping:** background index about 1.0.
-> * **Full write-up:** `examples/lp9hz_gradient/README.md`.
+> * **Full write-up:** `data/lp9hz_gradient/README.md`.
 
 `gravmagpy.lp9hz` ingests the pseudocalibrated native-rate Lunar Prospector
 magnetometer archive (`lp_pcal_mag-9hz`, 1998-01-16 to 1999-07-29) for a region.
@@ -607,7 +607,7 @@ in the run summary.
 ## Run
 
 ```bash
-python examples/lp9hz_gradient/run.py --plot
+python data/lp9hz_gradient/run.py --plot
 ```
 
 Defaults:
@@ -640,7 +640,7 @@ Compare the fitted per-pass external fields with ACE (downloads and caches ACE
 MAG/SWEPAM 64 s data from izw1.caltech.edu; NASA CDAWeb was unreachable):
 
 ```bash
-cd examples/lp9hz_gradient && python compare_ace.py output/reiner_gamma_imf_linear
+cd data/lp9hz_gradient && python compare_ace.py output/reiner_gamma_imf_linear
 ```
 
 This writes `external_vs_ace.csv`, `external_vs_ace_stats.csv`,

@@ -53,18 +53,15 @@ class output_path_tests(unittest.TestCase):
         scripts = self.repo / "examples"
         for name in ("run_gravmag_sphere_direct_sum.sh", "run_gravmag_sphere_spectral.sh", "run_gravmag_sphere_gauss_legendre.sh",
                      "run_input_to_xyz.sh", "run_xyz_to_brtp.sh", "run_gravmag_end_to_end.sh",
-                     "run_all_examples_end_to_end.sh", "run_all_examples_brtp.py"):
+                     "run_all_examples_end_to_end.sh", "run_all_examples_brtp.py", "run_dipole_grid_fit.sh"):
             shutil.copy2(scripts / name, directory / name)
         shutil.copy2(self.repo / "tests/fixtures/skip_build.sh", directory / "build_gravmag_tools.sh")
         (directory / "build_gravmag_tools.sh").chmod(0o755)
         for name, target in (("gravmag_sphere_direct_sum", "direct_sum"), ("gravmag_sphere_spectral", "spectral"),
                              ("gravmag_sphere_gauss_legendre", "gauss_legendre"),
-                             ("gravmag_xyz_to_brtp", "xyz_to_brtp")):
+                             ("gravmag_xyz_to_brtp", "xyz_to_brtp"),
+                             ("gravmag_sphere_dipole_grid_fit", "dipole_grid")):
             (directory / name).symlink_to(build_fortran(target))
-        dipole_dir = directory / "dipole_fit_test"
-        dipole_dir.mkdir()
-        shutil.copy2(scripts / "dipole_fit_test/run_dipole_grid_fit.sh", dipole_dir)
-        (dipole_dir / "gravmag_sphere_dipole_grid_fit").symlink_to(build_fortran("dipole_grid"))
         return directory
 
     def test_artifact_paths_and_derived_inputs(self):
@@ -143,6 +140,24 @@ class output_path_tests(unittest.TestCase):
         self.run_command(["bash", scripts / "run_all_examples_end_to_end.sh", "gauss_legendre", 1737.4, self.case_dir])
         self.assertTrue((self.case_dir / "output/small_brtp.txt").is_file())
 
+    def test_synthetic_inversion_example(self):
+        script = self.case_dir / "synthetic_inversion.py"
+        shutil.copy2(self.repo / "examples" / script.name, script)
+        self.run_command([sys.executable, script])
+        output = self.case_dir / "output" / "synthetic_inversion"
+        survey = pd.read_csv(output / "observations.csv")
+        predictions = pd.read_csv(output / "predictions.csv")
+        sources = pd.read_csv(output / "dipoles.csv")
+        self.assertEqual(len(survey), 100)
+        self.assertEqual(len(sources), 9)
+        moments = sources[["mx_am2", "my_am2", "mz_am2"]].to_numpy()
+        peak = np.linalg.norm(moments, axis=1).argmax()
+        np.testing.assert_allclose(sources.loc[peak, ["lat_deg", "lon_deg"]], [0, 0], atol=1e-8)
+        np.testing.assert_allclose(moments[peak], [1e12, -2e12, 3e12], rtol=0.001)
+        observed = survey[["bx_nt", "by_nt", "bz_nt"]].to_numpy()
+        fitted = predictions[["bx_pred_nt", "by_pred_nt", "bz_pred_nt"]].to_numpy()
+        self.assertLess(np.sqrt(np.mean((observed - fitted)**2)), 0.01)
+
     def test_shell_single_case_launchers_and_overrides(self):
         scripts = self.make_launchers()
         output = self.case_dir / "output"
@@ -158,10 +173,10 @@ class output_path_tests(unittest.TestCase):
         self.run_command(["bash", scripts / "run_input_to_xyz.sh", "direct_sum", 1737.4, self.input_path, explicit])
         self.assertTrue(explicit.is_file())
         path = self.make_csv()
-        self.run_command(["bash", scripts / "dipole_fit_test/run_dipole_grid_fit.sh", 1737.4, path])
+        self.run_command(["bash", scripts / "run_dipole_grid_fit.sh", 1737.4, path])
         self.assertTrue(artifact_path(path, suffix="_dipole_fit_dipoles.csv").is_file())
         # either optional csv destination can be supplied independently
-        self.run_command(["bash", scripts / "dipole_fit_test/run_dipole_grid_fit.sh", 1737.4, path, "", explicit])
+        self.run_command(["bash", scripts / "run_dipole_grid_fit.sh", 1737.4, path, "", explicit])
         self.assertFalse((scripts / "output").exists())
         nested = output / "nested run"
         nested.mkdir()
@@ -179,7 +194,7 @@ class output_path_tests(unittest.TestCase):
         self.assertEqual(figure, self.case_dir / "figs/small_bxyz.png")
         explicit = self.root / "chosen.png"
         self.assertEqual(plot_fields(self.input_path, output, explicit), explicit)
-        run = self.run_command([sys.executable, self.repo / "examples/seafloor_spreading_cases/plot_bxyz.py",
+        run = self.run_command([sys.executable, self.repo / "data/seafloor_spreading_cases/plot_bxyz.py",
                                 self.input_path, output])
         self.assertIn(str(figure), run.stdout)
 

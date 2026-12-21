@@ -5,7 +5,7 @@ Numeric products use `output/` and figures use `figs/` under the input file's di
 For example:
 
 ```text
-examples/earth_crust_cases/
+data/earth_crust_cases/
   bangui_equivalent_dipoles.in
   output/
     bangui_equivalent_dipoles.txt
@@ -15,7 +15,7 @@ examples/earth_crust_cases/
 
 Directories are created when files are written. A derived input already inside an `output/` or `figs/` tree belongs to that tree's parent case directory: conversion does not create `output/output/`, and plotting a saved equivalent-source CSV uses sibling `figs/` rather than `output/figs/`. For multiple observation CSVs, the first input determines the default case directory; Python observation plots/saves use the first retained input in `source_file` metadata.
 
-Explicit destinations override defaults. Multi-case diagnostic workflows use their configured diagnostic workspace destinations.
+Explicit destinations override defaults. The [solver diagnostics](../diagnostics/README.md) write to `diagnostics/<group>/output/` by default.
 
 ## Fortran executables
 
@@ -38,7 +38,7 @@ from gravmagpy import run_grid_model
 from gravmagpy.plotting import plot_fields
 from gravmagpy.utils import artifact_path
 
-input_path = "examples/earth_crust_cases/bangui_equivalent_dipoles.in"
+input_path = "data/earth_crust_cases/bangui_equivalent_dipoles.in"
 run = run_grid_model(input_path, radius_km=6371.2)
 figure = plot_fields(input_path, run["output_path"])
 chosen_figure = artifact_path(input_path, kind="figs", suffix="_comparison.png")

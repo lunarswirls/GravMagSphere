@@ -163,9 +163,10 @@ def evaluate_atoms(system, weights, phi, tau, *, sparse=None, iterations=10, dip
 
 def fit_phase_space(system, weights, phi, table, *, tau0_grid=None, beta_grid=(-1.0, 0.0, 1.0, 2.0),
                     strength_factors=(0.25, 1.0, 4.0), epsilon_factors=(0.05, 0.3), iterations=10,
-                    dipole_penalties=False, progress=None, completed=None):
+                    dipole_penalties=False, progress=None, completed=None, sparse_only=False):
     """Stage A grid search (tau0, beta), then stage B sparse search, then refit on all data.
 
+    sparse_only: select the best stage B candidate even when stage A scores better.
     completed: rows of evaluations already done (e.g. from a checkpoint of an interrupted run); a grid point
     with a matching row is not evaluated again and ``progress`` is not called for it.
     """
@@ -223,7 +224,9 @@ def fit_phase_space(system, weights, phi, table, *, tau0_grid=None, beta_grid=(-
     history = pd.DataFrame(rows)
     stage_b = history[history.stage == "B"]
     best_b = stage_b.loc[stage_b["cost_nt"].idxmin()] if len(stage_b) else None
-    use_sparse = best_b is not None and best_b["cost_nt"] < best_a["cost_nt"]
+    if sparse_only and best_b is None:
+        raise ValueError("sparse_only requires a stage B candidate")
+    use_sparse = best_b is not None and (sparse_only or best_b["cost_nt"] < best_a["cost_nt"])
     model, c = solve_dual(matrix_all, rhs_all, phi, tau**2)
     sparse_history = pd.DataFrame()
     if use_sparse:

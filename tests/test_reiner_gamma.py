@@ -7,8 +7,8 @@ import unittest
 import numpy as np
 
 from gravmagpy import read_model_input, run_sphere_model, spherical_to_cartesian, write_model_input
-from examples.reiner_gamma_hemingway_garrick_bethell_2012_test import model as hemingway
-from examples.reiner_gamma_chaffee_2025_test import model as chaffee
+from Projects.moon.reiner_gamma_hemingway_garrick_bethell_2012_test import model as hemingway
+from Projects.moon.reiner_gamma_chaffee_2025_test import model as chaffee
 
 
 def point_dipole_field(latitude_deg, longitude_deg, altitude_km):

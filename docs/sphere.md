@@ -116,7 +116,7 @@ The three orders default to zero, inheriting each source's `mesh` radial/latitud
 
 Polygon edges are straight in unwrapped longitude/latitude coordinates. Integration splits at vertex longitudes and pairs all latitude crossings, avoiding a masked bounding-box raster. Simple polygons may be clockwise or counterclockwise, closed or open, and cross the longitude seam. Holes and self-intersecting footprints are outside the supported geometry. Sources must avoid the poles and span less than 180° longitude. The observation sphere must lie strictly above every source top (`altitude_km + depth_top_km > 0`); surface observations are supported for buried sources.
 
-This restores the numerical method from `gravmag_sphere_brtp.f` at historical Git revision `71d13a1`, using computed roots/weights, modern SI properties and XYZ output. It does not reproduce the old single-precision program or its obsolete card conventions bit for bit. Cards 4 and 6 remain compatibility metadata. See the [executed comparison report](../diagnostics/gauss_legendre_comparison/README.md) for convergence, timing and spectral limitations.
+This restores the numerical method from `gravmag_sphere_brtp.f` at historical Git revision `71d13a1`, using computed roots/weights, modern SI properties and XYZ output. It does not reproduce the old single-precision program or its obsolete card conventions bit for bit. Cards 4 and 6 remain compatibility metadata. See the [solver convergence checks](../diagnostics/README.md#solver-convergence) for convergence, timing and spectral limitations.
 
 Returned `field` has shape `(nlat, nlon, 3)` in the input grid order; `total` has shape `(nlat, nlon)`. Magnetic aliases are `bx_nt`, `by_nt`, `bz_nt`, `btot_nt`; gravity aliases are `gx_mgal`, `gy_mgal`, `gz_mgal`, `gtot_mgal`. Direct summation and Gauss–Legendre option 1 emit per-body contributions, summed as vectors before calculating total magnitude. Spectral and Gauss–Legendre options 2/3 already emit the collective model and are not multiplied by the source count. Gauss–Legendre results include `normalization` and `normalization_option`; harmonic modes also include `condon_shortley_phase=False`. `raw_output`, `stdout`, and `stderr` are available for diagnostics.
 
@@ -164,6 +164,6 @@ The Fortran diagonal penalty is
 
 Here `g` maps A m² moments to Tesla. The `1e-30` scale floor can dominate at orbital distances; consequently the executable's default `regularization=1e-4` can strongly suppress the modeled field. The Python wrapper defaults to **zero additional damping**, but the fixed `1e-12` term applies at that setting. This is not a promise of zero bias or exact recovery. Compare residuals and moment sizes across depths, spacings, and damping choices.
 
-Runnable workflows are `examples/python_models.py` and `examples/lpmag/equivalent_wake.py`.
+Try the [synthetic dipole inversion](../examples/README.md#recover-a-magnetic-dipole) to compare fitted moments with a known source.
 
 Use `predict_equivalent_field` or `equivalent_field_grid` to evaluate fitted moments at new positions/altitudes. [GeoTIFF context mapping](maps.md) displays spectral/context panels with field contours and source locations; see `examples/lpmag/plot_equivalent_geotiffs.py`.

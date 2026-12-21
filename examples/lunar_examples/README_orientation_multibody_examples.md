@@ -13,7 +13,7 @@ where
 - `decdeg` = azimuth of magnetization in the global Cartesian xy plane from +x toward +y
 - `opt:desc` = optional further description of example, i.e., weak magnetization, complex large polygon
 
-The frame is body-fixed: +x points to latitude/longitude zero, +y to 90 degrees east on the equator, and +z to the north pole. These are not local north/east/down angles. See [coordinate conventions](../../diagnostics/gravmagsphere_inclination_declination_physical_audit.md).
+The frame is body-fixed: +x points to latitude/longitude zero, +y to 90 degrees east on the equator, and +z to the north pole. These are not local north/east/down angles. See [coordinate conventions](../../docs/magnetic_coordinates.md).
 
 ## Magnetic 1-body pure orientation examples
 

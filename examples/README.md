@@ -1,6 +1,34 @@
 # GravMagSphere Examples
 
-Example Fortran + Python workflow for spherical gravity/magnetic forward modeling.
+Start with [python_models.py](python_models.py) to build six magnetic blocks and plot their field at 40 km. From the repository root, with the Python dependencies and gfortran installed, run
+
+```bash
+PYTHONPATH=src python examples/python_models.py
+```
+
+Open `examples/figs/python_models/field.png` to see the result. The input deck and numeric field are in `examples/output/python_models/`.
+
+## Recover a magnetic dipole
+
+[synthetic_inversion.py](synthetic_inversion.py) generates 100 noise-free measurements at 5 km altitude from a dipole 10 km below the surface. It fits the three moment components at each of nine fixed locations. No input files are needed.
+
+```bash
+PYTHONPATH=src python examples/synthetic_inversion.py
+```
+
+Look for the strongest fitted dipole at 0° latitude and 0° longitude. Compare its moment with the known value and check the root mean square field error. The depth is supplied to the solver. Try changing `altitude_km` to 30 and see how the recovered moment changes.
+
+The survey, fitted dipoles and predicted fields are in `examples/output/synthetic_inversion/`. To fit the same survey with the [shell launcher](run_dipole_grid_fit.sh), run this from the repository root.
+
+```bash
+./examples/run_dipole_grid_fit.sh 1737.4 examples/output/synthetic_inversion/observations.csv "" "" 15 1 1 0 1 0 0 0
+```
+
+The shell solver measures depth from the lowest observation, so this run uses 15 km (5 km altitude plus 10 km burial). The two empty arguments select default CSV filenames.
+
+## More examples
+
+For a single block or polygon, see [lunar_examples](lunar_examples/README_orientation_multibody_examples.md). For larger source grids and spacecraft data, see [advanced workflows](../data/README.md). The [Ravat diagnostic](../diagnostics/ravat_l2resl1/run.py) includes a synthetic recovery test.
 
 - Fortran solvers produce cartesian field components (`Fx Fy Fz`) on a lon/lat grid
 - A Fortran converter rotates cartesian components (`Bx By Bz`) to spherical components (`Br Btheta Bphi`)
@@ -10,11 +38,11 @@ The `gravmagpy` package is the Python frontend for GravMagSphere. Reusable compi
 
 ## Directory layout
 
-- `lunar_examples/`, `earth_crust_cases/`, and other case directories: input card files (`*.in`)
+- `lunar_examples/` contains input cards (`*.in`) for the solver commands below.
 - `<input-directory>/output`: numeric outputs (`*.txt`, `*.csv`)
 - `<input-directory>/figs`: figures (`*.png`, `*.html`)
 
-Solver comparison scripts, formatted external inputs, and reports are in the top-level [diagnostics folder](../diagnostics/README.md). See [output path conventions](../docs/output_paths.md) for default filenames and explicit overrides.
+Solver convergence checks and benchmarks are in the top-level [diagnostics folder](../diagnostics/README.md). See [output path conventions](../docs/output_paths.md) for default filenames and explicit overrides.
 
 ## Build
 
@@ -29,6 +57,7 @@ Build outputs:
 - `./gravmag_sphere_spectral`
 - `./gravmag_sphere_gauss_legendre`
 - `./gravmag_xyz_to_brtp`
+- `./gravmag_sphere_dipole_grid_fit`
 
 ## Compiled executables
 
@@ -245,7 +274,7 @@ Omitting the HTML argument writes `<input-stem>_3d.html` under the input directo
 
 ### Fixed-limit vs polygon comparison plot
 
-Use `diagnostics/plot_fixed_polygon_compare.py` with the two field tables. The [diagnostics guide](../diagnostics/README.md#5-fixed-limit-versus-polygon-maps) provides the repository-root command and output convention.
+Run `python diagnostics/polygon_convergence/plot_fixed_polygon_compare.py` from the repository root to generate both fields and compare them. See [polygon convergence](../diagnostics/README.md#polygon-convergence) to use existing tables.
 
 ### Helper API for custom plotting
 
