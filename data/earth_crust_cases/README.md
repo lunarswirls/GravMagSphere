@@ -2,7 +2,7 @@
 
 These inputs provide three terrestrial magnetic benchmarks for a sphere radius of `6371.2 km`.
 
-The GravMag Sphere `.in` format describes finite magnetized bodies rather than zero-volume point dipoles. Each fixed-limit body in these files represents one equivalent-source cell. With the Gauss solver, setting the three source controls to `1 1 1` reduces every cell to one volume dipole at its midpoint.
+The GravMag Sphere `.in` format describes finite magnetized bodies rather than zero-volume point dipoles. Each fixed-limit body in these files represents one equivalent-source cell. With `spectral`, setting the refinement factor and all three source counts to 1 represents each cell by one volume dipole at its midpoint.
 
 ## Cases
 

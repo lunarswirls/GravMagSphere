@@ -35,7 +35,7 @@ for normalization in (2,3):
         altitude=60*1737.4/degree
         model=sphere_model([source],latitude_deg=7+.3*np.arange(-2,3),longitude_deg=-59+.3*np.arange(-2,3),altitude_km=altitude)
         options={'normalization':normalization,'lmax':degree,'ntheta_fit':degree+1,'nphi_fit':2*degree+1,'refine_factor':1,'source_nlat':1,'source_nlon':1,'source_nr':1,'auto_mode':0,'edge_correction':0,'hybrid_mode':0,'reg_lambda':0}
-        start=perf_counter();result=run_sphere_model(model,solver='gauss_legendre',solver_options=options)
+        start=perf_counter();result=run_sphere_model(model,solver='spectral',solver_options=options)
         lat,lon=np.meshgrid(result['latitude_deg'],result['longitude_deg'],indexing='ij')
         observation=spherical_to_cartesian(lat,lon,1737.4+altitude)*1000
         center=spherical_to_cartesian(7,-59,1732.4)*1000
@@ -48,7 +48,7 @@ for normalization in (2,3):
         relative=np.linalg.norm(result['field']-reference)/np.linalg.norm(reference)
         assert relative<2e-9,relative
         records.append({'normalization':normalization,'check':kind+'_source','degree':degree,'relative_l2':float(relative),'elapsed_s':perf_counter()-start})
-report={'threads':int(os.environ['OMP_NUM_THREADS']),'degree':degree,'binary_sha256':hashlib.sha256(build_fortran('gauss_legendre').read_bytes()).hexdigest(),'checks':records}
+report={'threads':int(os.environ['OMP_NUM_THREADS']),'degree':degree,'binary_sha256':hashlib.sha256(build_fortran('spectral').read_bytes()).hexdigest(),'checks':records}
 output = Path(__file__).resolve().parent / 'output'
 output.mkdir(exist_ok=True)
 (output / 'normalization_validation.json').write_text(json.dumps(report,indent=2)+'\n')

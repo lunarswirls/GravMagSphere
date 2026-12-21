@@ -10,6 +10,14 @@ __pycache__/
 /build/
 /dist/
 /.pytest_cache/
+
+# Executables built by examples/build_gravmag_tools.sh
+/examples/gravmag_sphere_direct_sum
+/examples/gravmag_sphere_spectral
+/examples/gravmag_sphere_gauss_legendre
+/examples/gravmag_xyz_to_brtp
+/examples/gravmag_sphere_dipole_grid_fit
+
 /diagnostics/*/output/
 /examples/.mplconfig/
 /diagnostics/.mplconfig/

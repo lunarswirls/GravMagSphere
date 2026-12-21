@@ -5,6 +5,7 @@ set -euo pipefail
 # Usage:
 #   ./run_gravmag_sphere_spectral.sh <R_sphere_km> <input_in_file> [output_file] [lmax] [refine_factor] [ntheta_fit] [nphi_fit] [reg_lambda] [reg_power] [source_nlat] [source_nlon] [source_nr] [auto_mode] [joint_strength] [edge_correction] [hybrid_mode] [hybrid_band_deg] [complex_vertex_threshold] [hybrid_transition_deg]
 #   Optional named args:
+#     --normalization 1|2|3 (spectral only)
 #     --refine-factor N --lmax N --ntheta-fit N --nphi-fit N
 #     --reg-lambda X --reg-power P
 #     --source-nlat N --source-nlon N --source-nr N
@@ -39,9 +40,18 @@ COMPLEX_VERTEX_THRESHOLD="12"
 HYBRID_TRANSITION_DEG="0.75"
 FULL_ARGS="0"
 
+NORMALIZATION=1
 positional=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --normalization)
+      if [[ ! "${2:-}" =~ ^[123]$ ]]; then
+        echo "ERROR: spectral normalization must be 1, 2 or 3" >&2
+        exit 2
+      fi
+      NORMALIZATION="$2"
+      shift 2
+      ;;
     --no-local-correction)
       EDGE_CORRECTION="0"
       FULL_ARGS="1"
@@ -153,7 +163,7 @@ if [[ ${#positional[@]} -ge 16 ]]; then COMPLEX_VERTEX_THRESHOLD="${positional[1
 if [[ ${#positional[@]} -ge 17 ]]; then HYBRID_TRANSITION_DEG="${positional[16]}"; FULL_ARGS="1"; fi
 
 if [[ -z "${R_SPHERE_KM}" || -z "${INPUT_FILE}" ]]; then
-  echo "Usage: $0 <R_sphere_km> <input_in_file> [output_file] [lmax] [refine_factor] [ntheta_fit] [nphi_fit] [reg_lambda] [reg_power] [source_nlat] [source_nlon] [source_nr] [auto_mode] [joint_strength] [edge_correction] [hybrid_mode] [hybrid_band_deg] [complex_vertex_threshold] [hybrid_transition_deg] [--refine-factor N] [--lmax N] [--ntheta-fit N] [--nphi-fit N] [--reg-lambda X] [--reg-power P] [--source-nlat N] [--source-nlon N] [--source-nr N] [--auto-mode 0|1] [--joint-strength X] [--edge-correction 0|1] [--hybrid-mode 0|1|2] [--hybrid-band-deg X] [--complex-vertex-threshold N] [--hybrid-transition-deg X] [--no-local-correction]"
+  echo "Usage: $0 <R_sphere_km> <input_in_file> [output_file] [lmax] [refine_factor] [ntheta_fit] [nphi_fit] [reg_lambda] [reg_power] [source_nlat] [source_nlon] [source_nr] [auto_mode] [joint_strength] [edge_correction] [hybrid_mode] [hybrid_band_deg] [complex_vertex_threshold] [hybrid_transition_deg] [--normalization 1|2|3] [--refine-factor N] [--lmax N] [--ntheta-fit N] [--nphi-fit N] [--reg-lambda X] [--reg-power P] [--source-nlat N] [--source-nlon N] [--source-nr N] [--auto-mode 0|1] [--joint-strength X] [--edge-correction 0|1] [--hybrid-mode 0|1|2] [--hybrid-band-deg X] [--complex-vertex-threshold N] [--hybrid-transition-deg X] [--no-local-correction]"
   exit 2
 fi
 
@@ -180,15 +190,17 @@ if [[ -z "${OUTFILE}" ]]; then
 fi
 mkdir -p -- "$(dirname -- "${OUTFILE}")"
 
-"${ROOT_DIR}/build_gravmag_tools.sh"
+if [[ "${SKIP_BUILD:-0}" != "1" ]]; then
+  "${ROOT_DIR}/build_gravmag_tools.sh"
+fi
 
 echo "+ running spectral solver"
 if [[ "${FULL_ARGS}" == "0" ]]; then
-  echo "+ ./gravmag_sphere_spectral ${R_SPHERE_KM} ${INPUT_FILE} ${OUTFILE}"
-  "${ROOT_DIR}/gravmag_sphere_spectral" "${R_SPHERE_KM}" "${INPUT_FILE}" "${OUTFILE}"
+  echo "+ ./gravmag_sphere_spectral ${R_SPHERE_KM} ${INPUT_FILE} ${OUTFILE} --normalization ${NORMALIZATION}"
+  "${ROOT_DIR}/gravmag_sphere_spectral" "${R_SPHERE_KM}" "${INPUT_FILE}" "${OUTFILE}" --normalization "$NORMALIZATION"
 else
-  echo "+ ./gravmag_sphere_spectral ${R_SPHERE_KM} ${INPUT_FILE} ${OUTFILE} ${LMAX} ${REFINE} ${NTHETA_FIT} ${NPHI_FIT} ${REG_LAMBDA} ${REG_POWER} ${SOURCE_NLAT} ${SOURCE_NLON} ${SOURCE_NR} ${AUTO_MODE} ${JOINT_STRENGTH} ${EDGE_CORRECTION} ${HYBRID_MODE} ${HYBRID_BAND_DEG} ${COMPLEX_VERTEX_THRESHOLD} ${HYBRID_TRANSITION_DEG}"
-  "${ROOT_DIR}/gravmag_sphere_spectral" "${R_SPHERE_KM}" "${INPUT_FILE}" "${OUTFILE}" "${LMAX}" "${REFINE}" "${NTHETA_FIT}" "${NPHI_FIT}" "${REG_LAMBDA}" "${REG_POWER}" "${SOURCE_NLAT}" "${SOURCE_NLON}" "${SOURCE_NR}" "${AUTO_MODE}" "${JOINT_STRENGTH}" "${EDGE_CORRECTION}" "${HYBRID_MODE}" "${HYBRID_BAND_DEG}" "${COMPLEX_VERTEX_THRESHOLD}" "${HYBRID_TRANSITION_DEG}"
+  echo "+ ./gravmag_sphere_spectral ${R_SPHERE_KM} ${INPUT_FILE} ${OUTFILE} ${LMAX} ${REFINE} ${NTHETA_FIT} ${NPHI_FIT} ${REG_LAMBDA} ${REG_POWER} ${SOURCE_NLAT} ${SOURCE_NLON} ${SOURCE_NR} ${AUTO_MODE} ${JOINT_STRENGTH} ${EDGE_CORRECTION} ${HYBRID_MODE} ${HYBRID_BAND_DEG} ${COMPLEX_VERTEX_THRESHOLD} ${HYBRID_TRANSITION_DEG} --normalization ${NORMALIZATION}"
+  "${ROOT_DIR}/gravmag_sphere_spectral" "${R_SPHERE_KM}" "${INPUT_FILE}" "${OUTFILE}" "${LMAX}" "${REFINE}" "${NTHETA_FIT}" "${NPHI_FIT}" "${REG_LAMBDA}" "${REG_POWER}" "${SOURCE_NLAT}" "${SOURCE_NLON}" "${SOURCE_NR}" "${AUTO_MODE}" "${JOINT_STRENGTH}" "${EDGE_CORRECTION}" "${HYBRID_MODE}" "${HYBRID_BAND_DEG}" "${COMPLEX_VERTEX_THRESHOLD}" "${HYBRID_TRANSITION_DEG}" --normalization "$NORMALIZATION"
 fi
 
 echo "Done: ${OUTFILE}"

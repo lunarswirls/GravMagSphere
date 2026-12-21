@@ -7,11 +7,12 @@ set -euo pipefail
 # Usage:
 #   ./run_all_examples_end_to_end.sh [solver] [R_sphere_km] [examples_dir] [output_dir] \
 #     [refine_factor] [lmax] [ntheta_fit] [nphi_fit] [reg_lambda] [reg_power] \
-#     [source_nlat] [source_nlon] [source_nr]
+#     [source_nlat] [source_nlon] [source_nr] [--normalization 1|2|3]
 #
 # solver options:
 #   - spectral (default)
 #   - direct_sum
+#   - gauss_legendre
 #
 # method:
 #   - compiles tools once
@@ -21,12 +22,23 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 SOLVER="${1:-spectral}"
-
-# accept legacy selectors while dispatching canonical method names
-case "${SOLVER}" in
-  direct) SOLVER="direct_sum" ;;
-  gauss) SOLVER="spectral" ;;
-esac
+# Keep the optional spectral flag separate from the positional grid controls.
+normalization=()
+args=()
+while (( $# )); do
+  if [[ "$1" == --normalization ]]; then
+    if [[ "$SOLVER" != spectral || ! "${2:-}" =~ ^[123]$ ]]; then
+      echo "ERROR: --normalization requires spectral and a value of 1, 2 or 3" >&2
+      exit 2
+    fi
+    normalization=(--normalization "$2")
+    shift 2
+  else
+    args+=("$1")
+    shift
+  fi
+done
+set -- ${args[@]+"${args[@]}"}
 R_SPHERE_KM="${2:-1737.4}"
 EXAMPLES_DIR="${3:-${ROOT_DIR}/lunar_examples}"
 OUTPUT_DIR="${4:-}"
@@ -40,10 +52,13 @@ SOURCE_NLAT="${11:-0}"
 SOURCE_NLON="${12:-0}"
 SOURCE_NR="${13:-0}"
 
-if [[ "${SOLVER}" != "spectral" && "${SOLVER}" != "direct_sum" && "${SOLVER}" != "gauss_legendre" ]]; then
-  echo "ERROR: solver must be 'spectral', 'direct_sum', or 'gauss_legendre' (got: ${SOLVER})"
-  exit 2
-fi
+case "${SOLVER}" in
+  direct_sum|spectral|gauss_legendre) ;;
+  *)
+    echo "ERROR: solver must be direct_sum, spectral, or gauss_legendre (got: ${SOLVER})" >&2
+    exit 2
+    ;;
+esac
 
 if [[ "${EXAMPLES_DIR}" != /* ]]; then EXAMPLES_DIR="${ROOT_DIR}/${EXAMPLES_DIR}"; fi
 if [[ -n "${OUTPUT_DIR}" && "${OUTPUT_DIR}" != /* ]]; then OUTPUT_DIR="${ROOT_DIR}/${OUTPUT_DIR}"; fi
@@ -82,7 +97,7 @@ while IFS= read -r input_file; do
   # step 1: input cards -> XYZ field table
   SKIP_BUILD=1 "${ROOT_DIR}/run_input_to_xyz.sh" "${SOLVER}" "${R_SPHERE_KM}" "${input_file}" "${xyz_out}" \
     "${REFINE_FACTOR}" "${LMAX}" "${NTHETA_FIT}" "${NPHI_FIT}" "${REG_LAMBDA}" "${REG_POWER}" \
-    "${SOURCE_NLAT}" "${SOURCE_NLON}" "${SOURCE_NR}"
+    "${SOURCE_NLAT}" "${SOURCE_NLON}" "${SOURCE_NR}" ${normalization[@]+"${normalization[@]}"}
 
   # step 2: XYZ -> Br/Btheta/Bphi
   SKIP_BUILD=1 "${ROOT_DIR}/run_xyz_to_brtp.sh" "${xyz_out}" "${brtp_out}"

@@ -32,8 +32,8 @@ def measure(repeats):
         model = sphere_model(sources, latitude_deg=axis, longitude_deg=axis, altitude_km=30)
         harmonic = dict(lmax=degree, ntheta_fit=52, nphi_fit=104, refine_factor=1,
                         auto_mode=0, edge_correction=0, hybrid_mode=0, reg_lambda=0)
-        methods = [("spectral", harmonic), ("gauss_legendre", dict(harmonic, normalization=2)),
-                   ("gauss_legendre", dict(harmonic, normalization=3))]
+        methods = [("spectral", harmonic), ("spectral", dict(harmonic, normalization=2)),
+                   ("spectral", dict(harmonic, normalization=3))]
         if degree == 12:
             methods.extend([("direct_sum", dict(refine_factor=1)),
                             ("gauss_legendre", dict(radial_order=6, latitude_order=8, longitude_order=8))])

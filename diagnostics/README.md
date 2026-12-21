@@ -29,10 +29,10 @@ Each group writes to its own `output/` directory. Repeating a run replaces files
 | Method | Calculation |
 |---|---|
 | `direct_sum` | Direct summation |
-| `spectral` | Unnormalized dense least squares |
-| `gauss_legendre` option 1 | Volume quadrature |
-| `gauss_legendre` option 2 | Schmidt semi-normalized harmonics |
-| `gauss_legendre` option 3 | Fully normalized harmonics |
+| `spectral` option 1 | Unnormalized dense regularized least squares |
+| `spectral` option 2 | Schmidt semi-normalized harmonics |
+| `spectral` option 3 | Fully normalized harmonics |
+| `gauss_legendre` | Volume quadrature |
 
 Check the reference convergence table in `output/README.md` before using the residuals. The script compares two composite quadrature resolutions and flags a relative difference of 1e-4 or larger. It saves the input cards, fields, metrics and convergence plot. See [normalization conventions](../docs/normalization_migration.md).
 
@@ -48,7 +48,7 @@ See [magnetic coordinates](../docs/magnetic_coordinates.md) for the angle and co
 
 [coefficient_synthesis.py](harmonic_validation/coefficient_synthesis.py) compares radial, south and east components from identical Schmidt coefficients in gravmagpy and pyshtools at degrees 1, 12 and 48. The relative L2 tolerance is 1e-10.
 
-[normalization_validation.py](harmonic_validation/normalization_validation.py) checks coefficient roundtrips and single-cell magnetic and gravity fields at degree 600 for options 2 and 3. The [saved reference](harmonic_validation/reference_degree600.json) is separate from new results.
+[normalization_validation.py](harmonic_validation/normalization_validation.py) checks coefficient roundtrips and single-cell magnetic and gravity fields at degree 600 for spectral options 2 and 3. The [saved reference](harmonic_validation/reference_degree600.json) is separate from new results.
 
 ## Performance
 

@@ -1,6 +1,7 @@
 program gravmag_sphere_spectral
   use, intrinsic :: iso_fortran_env, only: int32, int64, real64
   use gravmag_paths, only: default_output_path
+  use gravmag_sphere_normalized, only: run_normalized
   implicit none
 
   !***********************************************************************
@@ -26,7 +27,7 @@ program gravmag_sphere_spectral
   real(wp), parameter :: mps2_to_mgal = 1.0e5_wp
 
   character(len=256) :: infile, outfile, tmp
-  integer(int32) :: ios, argc
+  integer(int32) :: ios, argc, normalization, arg_index
 
   real(wp) :: rsphere_km, rsphere_m
 
@@ -142,12 +143,33 @@ program gravmag_sphere_spectral
   ! CLI
   ! ----------------------------
   argc = command_argument_count()
-  if (argc < 2) then
+  ! Keep positional harmonic controls identical for all three normalizations.
+  normalization = 1
+  do arg_index = 3, argc
+    call get_command_argument(arg_index, tmp)
+    if (trim(tmp) /= '--normalization') cycle
+    if (arg_index /= argc-1) error stop 'error: expected --normalization 1, 2 or 3 at the end'
+    call get_command_argument(argc, tmp)
+    select case (trim(tmp))
+    case ('1','2','3')
+      read(tmp,*) normalization
+    case default
+      error stop 'error: normalization must be 1, 2 or 3'
+    end select
+    argc = argc-2
+    exit
+  end do
+  if (argc < 2 .or. argc > 19) then
     write(*,*) 'Usage: gravmag_sphere_spectral <R_sphere_km> <input.in> [output.txt] '// &
                '[lmax] [refine_factor] [ntheta_fit] [nphi_fit] [reg_lambda] [reg_power] '// &
                '[source_nlat] [source_nlon] [source_nr] [auto_mode] [joint_strength] [edge_correction] '// &
-               '[hybrid_mode] [hybrid_band_deg] [complex_vertex_threshold] [hybrid_transition_deg]'
+               '[hybrid_mode] [hybrid_band_deg] [complex_vertex_threshold] [hybrid_transition_deg] [--normalization 1|2|3]'
     stop 2
+  end if
+
+  if (normalization > 1) then
+    call run_normalized(normalization, argc)
+    stop
   end if
 
   call get_command_argument(1, tmp)
@@ -155,7 +177,8 @@ program gravmag_sphere_spectral
   if (ios /= 0) stop 'ERROR: could not parse R_sphere_km'
 
   call get_command_argument(2, infile)
-  call get_command_argument(3, outfile)
+  outfile = ''
+  if (argc >= 3) call get_command_argument(3, outfile)
 
   lmax = 24
   refine_factor = 2
@@ -686,6 +709,9 @@ program gravmag_sphere_spectral
     mem_solver_bytes = (ncoef64*ncoef64 + 3_int64*ncoef64 + 3_int64*lside64*lside64) * 8_int64 + &
                        (2_int64*lside64*lside64) * 4_int64
     mem_total_bytes = mem_obs_bytes + mem_source_bytes + mem_solver_bytes
+    write(*,'(A)') 'DIAG|spectral|meta|normalization_option=1'
+    write(*,'(A)') 'DIAG|spectral|meta|normalization=unnormalized'
+    write(*,'(A)') 'DIAG|spectral|meta|condon_shortley_phase=included'
     write(*,'(A,I0)') 'DIAG|spectral|meta|source_capacity=', cap
     write(*,'(A,I0)') 'DIAG|spectral|meta|source_elements=', ns
     write(*,'(A,I0)') 'DIAG|spectral|meta|collective_bodies=', nbody_total
@@ -912,10 +938,14 @@ program gravmag_sphere_spectral
   call cpu_time(t_phase0)
   if (nfile /= 0) then
     out_body_id = 1
+    write(2,'(A)') '# solver=spectral'
+    write(2,'(A)') '# normalization_option=1'
+    write(2,'(A)') '# normalization=unnormalized condon_shortley_phase=included'
+    write(2,'(A)') '# algorithm=dense_regularized_least_squares'
     if (hybrid_active) then
-      write(2,'(A)') '# solver=spherical_harmonic_hybrid'
+      write(2,'(A)') '# field_method=spherical_harmonic_hybrid'
     else
-      write(2,'(A)') '# solver=spherical_harmonic_spectral'
+      write(2,'(A)') '# field_method=spherical_harmonic_spectral'
     end if
     if (nbody_total > 1) then
       write(2,'(A,I0)') '# collective_multi_body=1 n_bodies=', nbody_total

@@ -110,7 +110,7 @@ for case in cases:
     # Use the same source and harmonic controls for all harmonic conventions.
     harmonic_runs = [item for item in runs if item[0] == "spectral"]
     for normalization in (2, 3):
-        runs += [("gauss_legendre", label, dict(options, normalization=normalization))
+        runs += [("spectral", label, dict(options, normalization=normalization))
                  for _, label, options in harmonic_runs]
     for solver, label, options in runs:
         start = perf_counter()
@@ -118,7 +118,7 @@ for case in cases:
         elapsed = perf_counter()-start
         metrics = compare_fields(result["field"], reference["field"])
         mode = options.get("normalization", 1)
-        series = f"gauss_legendre_{result['normalization']}" if solver == "gauss_legendre" and mode > 1 else solver
+        series = f"spectral_{result['normalization']}" if solver == "spectral" and mode > 1 else solver
         rows.append({"case": name, "solver": solver, "series": series,
                      "normalization": result.get("normalization", "none"), "setting": label, "unit": result["unit"],
                      "elapsed_s": elapsed, **metrics, "options": options,
@@ -128,9 +128,9 @@ for case in cases:
 np.savez_compressed(destination/"fields.npz", **arrays)
 report = {"settings": settings, "platform": platform.platform(), "python": platform.python_version(),
           "numpy": np.__version__, "compiler": compiler, "threads": os.environ["OMP_NUM_THREADS"],
-          "spectral_algorithm": "dense_regularized_least_squares",
-          "normalized_gauss_legendre_algorithm": "native_gauss_legendre_fourier",
-          "normalization_options": {"1": "unnormalized_volume", "2": "schmidt", "3": "fully_normalized_4pi"},
+          "unnormalized_spectral_algorithm": "dense_regularized_least_squares",
+          "normalized_spectral_algorithm": "native_gauss_legendre_fourier",
+          "normalization_options": {"1": "unnormalized", "2": "schmidt", "3": "fully_normalized_4pi"},
           "binaries": {key: str(value) for key, value in binaries.items()},
           "cases": cases, "references": references, "runs": rows}
 (destination/"results.json").write_text(json.dumps(report, indent=2)+"\n")
@@ -145,7 +145,7 @@ lines = ["# Gauss–Legendre, direct_sum and pure spectral comparison", "",
          "The reference is higher-order composite Gauss–Legendre integration, checked against a second resolution. "
          "Independent kernel, geometry and unit checks live in "
          "`tests/test_gauss_legendre.py`.", "",
-         "The restored spectral method uses unnormalized dense least squares. Gauss–Legendre options 2/3 use native Gauss–Legendre/Fourier transforms with extended-range Schmidt or fully normalized harmonics, without the Condon-Shortley phase. Harmonic comparisons set `auto_mode=0`, `edge_correction=0`, `hybrid_mode=0` and `reg_lambda=0`. "
+         "Spectral option 1 uses unnormalized dense least squares. Spectral options 2/3 use native Gauss–Legendre/Fourier transforms with extended-range Schmidt or fully normalized harmonics, without the Condon-Shortley phase. Harmonic comparisons set `auto_mode=0`, `edge_correction=0`, `hybrid_mode=0` and `reg_lambda=0`. "
          "For options 2/3, fit latitudes are Gauss–Legendre nodes and longitude counts round upward to powers of two. Their source mesh uses horizontal refine factor 4 and 12 radial samples. Direct summation retains the card radial count of 4. "
          "Each timing is one warmed-build Python call including subprocess startup and file I/O. It is not a repeated benchmark.", "",
          "The cases span magnetic surface/orbital/far fields, a concave magnetic polygon and gravity. "
@@ -172,7 +172,7 @@ lines += ["", "![Convergence and cost](convergence.png)", "", "Exact models, opt
 figure, axes = plt.subplots(2, 3, figsize=(13, 7), constrained_layout=True)
 for axis, case in zip(axes.flat, cases):
     for solver, marker in (("gauss_legendre", "o"), ("direct_sum", "s"), ("spectral", "^"),
-                           ("gauss_legendre_schmidt", "v"), ("gauss_legendre_fully_normalized", "x")):
+                           ("spectral_schmidt", "v"), ("spectral_fully_normalized", "x")):
         selected = [row for row in rows if row["case"] == case["name"] and row["series"] == solver
                     and "panels" not in row["setting"]]
         curves = axis.loglog([row["elapsed_s"] for row in selected], [max(row["relative_l2"], 1e-15) for row in selected],

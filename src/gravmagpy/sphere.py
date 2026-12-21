@@ -7,7 +7,7 @@ import tempfile
 import numpy as np
 
 from .cards import read_input, run_grid_model
-from .utils.fortran import _solver_name
+from .utils.fortran import validate_grid_solver
 
 
 def _values(values, name, shape=None):
@@ -237,9 +237,9 @@ def read_model_input(path, *, radius_km=1737.4):
 
 
 def _normalization_option(value):
-    """GL choices: original volume rule, Schmidt harmonics, geodetic 4pi harmonics."""
-    names = {"unnormalized": 1, "none": 1, "schmidt": 2,
-             "fully_normalized": 3, "full": 3, "4pi": 3}
+    """Spectral choices: unnormalized, Schmidt, or geodetic 4pi harmonics."""
+    names = {"unnormalized": 1, "schmidt": 2,
+             "fully_normalized": 3, "4pi": 3}
     if isinstance(value, str):
         value = names.get(value.lower())
     if not np.isscalar(value) or value not in (1, 2, 3):
@@ -255,13 +255,12 @@ def _solver_arguments(solver, options):
                 "hybrid_band_deg": 1.5, "complex_vertex_threshold": 12, "hybrid_transition_deg": 0.75}
     gauss_legendre = {"radial_order": 0, "latitude_order": 0, "longitude_order": 0, "subdivisions": 1}
     solvers = {"direct_sum": direct_sum, "spectral": spectral, "gauss_legendre": gauss_legendre}
-    if solver not in solvers:
-        raise ValueError("solver must be direct_sum, spectral, or gauss_legendre")
+    validate_grid_solver(solver)
     options = dict(options)
     normalization = 1
-    if solver == "gauss_legendre":
+    if solver == "spectral":
         normalization = _normalization_option(options.pop("normalization", 1))
-    defaults = spectral if normalization > 1 else solvers[solver]
+    defaults = solvers[solver]
     if set(options) - set(defaults):
         raise ValueError(f"unknown {solver} options: {sorted(set(options)-set(defaults))}")
     values = {**defaults, **options}
@@ -274,7 +273,7 @@ def _solver_arguments(solver, options):
             values[key] = int(value)
         if key in ("lmax", "refine_factor", "ntheta_fit", "nphi_fit", "complex_vertex_threshold", "subdivisions") and value < 1:
             raise ValueError(f"{key} must be positive")
-        if solver == "gauss_legendre" and normalization == 1 and value > 256:
+        if solver == "gauss_legendre" and value > 256:
             raise ValueError(f"{key} must be at most 256")
         if key in ("auto_mode", "edge_correction") and value not in (0, 1):
             raise ValueError(f"{key} must be 0 or 1")
@@ -282,25 +281,23 @@ def _solver_arguments(solver, options):
             raise ValueError("hybrid_mode must be 0, 1, or 2")
     if normalization > 1 and values["lmax"] + 6*values["auto_mode"] > 46339:
         raise ValueError("spectral degree including the automatic search must be at most 46339")
-    if solver == "gauss_legendre":
-        if normalization > 1:
-            return (0, 0, 0, 1, normalization, *values.values())
-        return (*values.values(), normalization)
+    if solver == "spectral":
+        return (*values.values(), "--normalization", normalization)
     return tuple(values.values())
 
 
 def run_sphere_model(model, *, solver="direct_sum", solver_options=None, output_dir=None, **build_options):
     """evaluate a python model through gravmag sphere and return summed grid arrays
 
+    spectral accepts normalization 1 (unnormalized), 2 (Schmidt) or 3 (fully normalized).
+    gauss_legendre integrates over the volume using node orders and subdivisions.
     output_dir optionally retains model.in and field.txt; otherwise cards and
     executable output are temporary implementation details
     field has shape (nlat, nlon, 3), total is the magnitude of the summed vector
     """
-    solver = _solver_name(solver)
-    content, field_type = _model_cards(model)
     arguments = _solver_arguments(solver, solver_options or {})
-    normalization = _normalization_option((solver_options or {}).get("normalization", 1)) if solver == "gauss_legendre" else 1
-    collective = solver == "spectral" or normalization > 1
+    content, field_type = _model_cards(model)
+    collective = solver == "spectral"
     with tempfile.TemporaryDirectory(prefix="gravmagpy-sphere-") as temporary:
         directory = Path(output_dir).expanduser().resolve() if output_dir is not None else Path(temporary)
         directory.mkdir(parents=True, exist_ok=True)
@@ -315,7 +312,7 @@ def run_sphere_model(model, *, solver="direct_sum", solver_options=None, output_
         blocks = 1 if collective else len(model["sources"])
         if table.shape != (count*blocks, 7) or not np.isfinite(table).all():
             raise RuntimeError("unexpected gravmag sphere output dimensions or nonfinite fields")
-        # spectral and normalized GL modes combine bodies on disk
+        # All spectral modes combine bodies on disk.
         field = table[:, 3:6].reshape(blocks, len(lat), len(lon), 3).sum(axis=0)
         unit = "nt" if field_type == "magnetic" else "mgal"
         prefix = "b" if field_type == "magnetic" else "g"
@@ -325,14 +322,14 @@ def run_sphere_model(model, *, solver="direct_sum", solver_options=None, output_
         result.update({f"{prefix}{axis}_{unit}": field[..., index] for index, axis in enumerate(("x", "y", "z"))})
         result[f"{prefix}tot_{unit}"] = result["total"]
         if solver == "spectral":
-            result.update(normalization="unnormalized", condon_shortley_phase=True, spectral_algorithm="dense_regularized_least_squares")
-        if solver == "gauss_legendre":
+            normalization = arguments[-1]
             result.update(normalization=("unnormalized", "schmidt", "fully_normalized")[normalization-1],
-                          normalization_option=normalization)
-        if normalization > 1:
-            result.update(condon_shortley_phase=False,
-                          spectral_algorithm="native_gauss_legendre_fourier",
-                          harmonic_recurrence="fukushima_extended_range_radix_2_512")
+                          normalization_option=normalization, condon_shortley_phase=normalization == 1)
+            if normalization == 1:
+                result["spectral_algorithm"] = "dense_regularized_least_squares"
+            else:
+                result.update(spectral_algorithm="native_gauss_legendre_fourier",
+                              harmonic_recurrence="fukushima_extended_range_radix_2_512")
         if output_dir is not None:
             result.update(input_path=path, output_path=run["output_path"])
     return result

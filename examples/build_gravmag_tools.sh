@@ -28,19 +28,18 @@ gfortran -std=f2008 -O2 -fopenmp -J"${MODDIR}" -I"${MODDIR}" \
   -o "${ROOT_DIR}/gravmag_sphere_direct_sum"
 
 echo "+ building gravmag_sphere_spectral"
-# share only path handling with the other physical solvers
-gfortran -std=f2008 -O2 -fopenmp -ffree-line-length-none -J"${MODDIR}" -I"${MODDIR}" \
-  "${source_dir}/gravmag_paths.f90" \
-  "${source_dir}/gravmag_sphere_spectral.f90" \
-  -o "${ROOT_DIR}/gravmag_sphere_spectral"
-
-echo "+ building gravmag_sphere_gauss_legendre"
-# original volume quadrature plus Schmidt and fully normalized harmonic solvers
+# All harmonic normalizations use the same executable.
 gfortran -std=f2008 -O2 -fopenmp -ffree-line-length-none -J"${MODDIR}" -I"${MODDIR}" \
   "${source_dir}/gravmag_paths.f90" \
   "${source_dir}/gravmag_sphere_harmonics.f90" \
   "${source_dir}/gravmag_sphere_transform.f90" \
   "${source_dir}/gravmag_sphere_normalized.f90" \
+  "${source_dir}/gravmag_sphere_spectral.f90" \
+  -o "${ROOT_DIR}/gravmag_sphere_spectral"
+
+echo "+ building gravmag_sphere_gauss_legendre"
+gfortran -std=f2008 -O2 -ffree-line-length-none -J"${MODDIR}" -I"${MODDIR}" \
+  "${source_dir}/gravmag_paths.f90" \
   "${source_dir}/gravmag_sphere_gauss_legendre.f90" \
   -o "${ROOT_DIR}/gravmag_sphere_gauss_legendre"
 

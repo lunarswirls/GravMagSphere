@@ -1,6 +1,6 @@
 # Native high-degree validation
 
-These preserved historical results evaluate the recent Schmidt implementation, now available as **Gauss–Legendre normalization option 2**. They do not evaluate the restored dense `spectral` method or establish a degree-10,000 validation for fully normalized option 3. Source hashes and timings below retain their original provenance. The rerun script now selects `solver="gauss_legendre", solver_options={"normalization": 2, ...}`.
+These results apply to Schmidt semi-normalized harmonics, now `spectral` option 2. The original source hashes and timings are preserved. The rerun script uses `solver="spectral"` with `solver_options={"normalization": 2, ...}`.
 
 The recorded completed sweep reaches degree 10,000. The full stopping record is in `limits.json` and `attempts.csv`.
 

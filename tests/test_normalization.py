@@ -23,15 +23,20 @@ class normalization_tests(unittest.TestCase):
     def test_preserve_original_spectral_volume_and_recent_schmidt_methods(self):
         # These expected fields come from separately compiled historical commits.
         for case in self.baselines['cases']:
-            solver = 'spectral' if case['method'] == 'spectral' else 'gauss_legendre'
+            solver = 'gauss_legendre' if case['method'] == 'gauss_legendre' else 'spectral'
             options = dict(case['options'])
             if case['method'] == 'schmidt':
                 options['normalization'] = 2
             with self.subTest(kind=case['kind'], method=case['method'], case=case['case']):
                 result = run_sphere_model(case['model'], solver=solver, solver_options=options)
                 np.testing.assert_allclose(result['field'], case['field'], rtol=2e-12, atol=1e-14)
-                expected = 'schmidt' if case['method'] == 'schmidt' else 'unnormalized'
-                self.assertEqual(result['normalization'], expected)
+                if solver == 'spectral':
+                    expected = 'schmidt' if case['method'] == 'schmidt' else 'unnormalized'
+                    self.assertEqual(result['normalization'], expected)
+                    self.assertEqual(result['normalization_option'], options.get('normalization', 1))
+                else:
+                    self.assertNotIn('normalization_option', result)
+                    self.assertNotIn('spectral_algorithm', result)
 
     def test_full_point_basis_against_scipy_and_multiprecision(self):
         rng = np.random.default_rng(14112026)
@@ -83,7 +88,7 @@ class normalization_tests(unittest.TestCase):
             if case['method'] != 'schmidt':
                 continue
             with self.subTest(kind=case['kind'], case=case['case']), tempfile.TemporaryDirectory() as directory:
-                result = run_sphere_model(case['model'], solver='gauss_legendre', output_dir=directory,
+                result = run_sphere_model(case['model'], solver='spectral', output_dir=directory,
                                          solver_options=dict(case['options'], normalization=3))
                 np.testing.assert_allclose(result['field'], case['field'], rtol=2e-11, atol=1e-13)
                 self.assertEqual(result['normalization'], 'fully_normalized')
@@ -91,26 +96,33 @@ class normalization_tests(unittest.TestCase):
                 self.assertEqual(result['raw_output'].shape, (9, 7))
                 header = result['output_path'].read_text()
                 self.assertIn('normalization=fully_normalized_4pi', header)
-                self.assertIn('# solver=gauss_legendre', header)
+                self.assertIn('# solver=spectral', header)
 
     def test_option_names_validation_and_executable_dispatch(self):
         for number, name in ((1, 'unnormalized'), (2, 'schmidt'), (3, 'fully_normalized'), (3, '4pi')):
-            self.assertEqual(_solver_arguments('gauss_legendre', {'normalization': number}),
-                             _solver_arguments('gauss_legendre', {'normalization': name}))
+            self.assertEqual(_solver_arguments('spectral', {'normalization': number}),
+                             _solver_arguments('spectral', {'normalization': name}))
         for value in (0, 4, 2.5, np.nan, np.inf, None, [], 'unknown'):
             with self.subTest(value=value), self.assertRaises(ValueError):
-                _solver_arguments('gauss_legendre', {'normalization': value})
-        for options in ({'normalization': 2, 'radial_order': 4}, {'normalization': 1, 'lmax': 4},
+                _solver_arguments('spectral', {'normalization': value})
+        for options in ({'normalization': 2, 'radial_order': 4}, {'normalization': 1, 'subdivisions': 4},
                         {'normalization': 3, 'lmax': 46334}, {'normalization': 3, 'edge_correction': 2}):
             with self.subTest(options=options), self.assertRaises(ValueError):
-                _solver_arguments('gauss_legendre', options)
+                _solver_arguments('spectral', options)
         # The harmonic path must not inherit the volume rule's 256-order limit.
-        self.assertEqual(_solver_arguments('gauss_legendre', {'normalization': 3, 'lmax': 600})[5], 600)
+        self.assertEqual(_solver_arguments('spectral', {'normalization': 3, 'lmax': 600})[0], 600)
         case = self.baselines['cases'][0]
         with tempfile.TemporaryDirectory() as directory:
             path = write_model_input(case['model'], Path(directory)/'case.in')
-            binary = str(build_fortran('gauss_legendre'))
+            binary = str(build_fortran('spectral'))
             for value in ('0', '4', 'nan', 'unknown'):
                 run = subprocess.run([binary, '1737.4', str(path), str(Path(directory)/'bad.txt'),
-                                      '0', '0', '0', '1', value], capture_output=True)
+                                      '--normalization', value], capture_output=True)
                 self.assertNotEqual(run.returncode, 0)
+            volume = str(build_fortran('gauss_legendre'))
+            for controls in (['--normalization', '2'], ['', '0', '0', '0', '1', '2']):
+                run = subprocess.run([volume, '1737.4', str(path), *controls], capture_output=True)
+                self.assertNotEqual(run.returncode, 0)
+        for option in (1, 2, 3):
+            with self.assertRaises(ValueError):
+                _solver_arguments('gauss_legendre', {'normalization': option})

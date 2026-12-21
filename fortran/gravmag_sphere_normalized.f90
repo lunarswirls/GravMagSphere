@@ -9,12 +9,12 @@ module gravmag_sphere_normalized
   private
   public :: run_normalized
 contains
-  subroutine run_normalized(normalization)
-  integer, intent(in) :: normalization
+  subroutine run_normalized(normalization, argc)
+  integer, intent(in) :: normalization, argc
   character(len=32) :: normalization_name
 
   !***********************************************************************
-  ! Normalized Gauss-Legendre solvers: option 2 (Schmidt), option 3 (geodetic 4pi)
+  ! Spectral solver: option 2 (Schmidt), option 3 (geodetic 4pi)
   !
   ! spherical-harmonic field solver:
   ! - build elemental dipoles (magnetic) or point masses (gravity)
@@ -24,7 +24,7 @@ contains
   ! resolution note:
   ! - native gauss-legendre/fourier projection diagonalizes the regularized vector fit
   ! - for compact/sharp sources, low lmax can smooth and spread anomalies
-  ! - direct_sum and Gauss-Legendre option 1 avoid harmonic truncation
+  ! - direct_sum and gauss_legendre avoid harmonic truncation
   !***********************************************************************
 
   integer, parameter :: wp = real64
@@ -36,7 +36,7 @@ contains
   real(wp), parameter :: mps2_to_mgal = 1.0e5_wp
 
   character(len=256) :: infile, outfile, tmp
-  integer(int32) :: ios, argc
+  integer(int32) :: ios
 
   real(wp) :: rsphere_km, rsphere_m
 
@@ -150,23 +150,15 @@ contains
   ! ----------------------------
   ! CLI
   ! ----------------------------
-  argc = command_argument_count()-5
   normalization_name = "schmidt_semi_normalized"
   if (normalization == 3) normalization_name = "fully_normalized_4pi"
-  if (argc < 2) then
-    write(*,*) 'Usage: gravmag_sphere_gauss_legendre <R_sphere_km> <input.in> [output.txt] 0 0 0 1 <normalization=2|3> '// &
-               '[lmax] [refine_factor] [ntheta_fit] [nphi_fit] [reg_lambda] [reg_power] '// &
-               '[source_nlat] [source_nlon] [source_nr] [auto_mode] [joint_strength] [edge_correction] '// &
-               '[hybrid_mode] [hybrid_band_deg] [complex_vertex_threshold] [hybrid_transition_deg]'
-    stop 2
-  end if
-
-  call get_solver_argument(1, tmp)
+  call get_command_argument(1, tmp)
   read(tmp,*,iostat=ios) rsphere_km
   if (ios /= 0) stop 'ERROR: could not parse R_sphere_km'
 
-  call get_solver_argument(2, infile)
-  call get_solver_argument(3, outfile)
+  call get_command_argument(2, infile)
+  outfile = ''
+  if (argc >= 3) call get_command_argument(3, outfile)
 
   lmax = 24
   refine_factor = 2
@@ -192,86 +184,86 @@ contains
   hybrid_transition_deg = 0.75_wp
 
   if (argc >= 4) then
-    call get_solver_argument(4, tmp)
+    call get_command_argument(4, tmp)
     read(tmp,*,iostat=ios) lmax
     if (ios /= 0 .or. lmax < 1) stop 'ERROR: invalid lmax'
   end if
   if (argc >= 5) then
-    call get_solver_argument(5, tmp)
+    call get_command_argument(5, tmp)
     read(tmp,*,iostat=ios) refine_factor
     if (ios /= 0 .or. refine_factor < 1) stop 'ERROR: invalid refine_factor'
   end if
   if (argc >= 6) then
-    call get_solver_argument(6, tmp)
+    call get_command_argument(6, tmp)
     read(tmp,*,iostat=ios) ntheta_fit
     if (ios /= 0 .or. ntheta_fit < 4) stop 'ERROR: invalid ntheta_fit'
   end if
   if (argc >= 7) then
-    call get_solver_argument(7, tmp)
+    call get_command_argument(7, tmp)
     read(tmp,*,iostat=ios) nphi_fit
     if (ios /= 0 .or. nphi_fit < 8) stop 'ERROR: invalid nphi_fit'
   end if
   if (argc >= 8) then
-    call get_solver_argument(8, tmp)
+    call get_command_argument(8, tmp)
     read(tmp,*,iostat=ios) reg_lambda
     if (ios /= 0 .or. reg_lambda < 0.0_wp) stop 'ERROR: invalid reg_lambda'
   end if
   if (argc >= 9) then
-    call get_solver_argument(9, tmp)
+    call get_command_argument(9, tmp)
     read(tmp,*,iostat=ios) reg_power
     if (ios /= 0 .or. reg_power < 0.0_wp) stop 'ERROR: invalid reg_power'
   end if
   if (argc >= 10) then
-    call get_solver_argument(10, tmp)
+    call get_command_argument(10, tmp)
     read(tmp,*,iostat=ios) src_nlat_cli
     if (ios /= 0 .or. src_nlat_cli < 0) stop 'ERROR: invalid source_nlat'
   end if
   if (argc >= 11) then
-    call get_solver_argument(11, tmp)
+    call get_command_argument(11, tmp)
     read(tmp,*,iostat=ios) src_nlon_cli
     if (ios /= 0 .or. src_nlon_cli < 0) stop 'ERROR: invalid source_nlon'
   end if
   if (argc >= 12) then
-    call get_solver_argument(12, tmp)
+    call get_command_argument(12, tmp)
     read(tmp,*,iostat=ios) src_nr_cli
     if (ios /= 0 .or. src_nr_cli < 0) stop 'ERROR: invalid source_nr'
   end if
   if (argc >= 13) then
-    call get_solver_argument(13, tmp)
+    call get_command_argument(13, tmp)
     read(tmp,*,iostat=ios) auto_mode_i
     if (ios /= 0 .or. (auto_mode_i /= 0 .and. auto_mode_i /= 1)) stop 'ERROR: invalid auto_mode (use 0/1)'
     auto_mode = (auto_mode_i == 1)
   end if
   if (argc >= 14) then
-    call get_solver_argument(14, tmp)
+    call get_command_argument(14, tmp)
     read(tmp,*,iostat=ios) joint_strength
     if (ios /= 0 .or. joint_strength < 0.0_wp) stop 'ERROR: invalid joint_strength'
   end if
   if (argc >= 15) then
-    call get_solver_argument(15, tmp)
+    call get_command_argument(15, tmp)
     read(tmp,*,iostat=ios) edge_corr_i
     if (ios /= 0 .or. (edge_corr_i /= 0 .and. edge_corr_i /= 1)) stop 'ERROR: invalid edge_correction (use 0/1)'
     edge_corr_enabled = (edge_corr_i == 1)
   end if
   if (argc >= 16) then
-    call get_solver_argument(16, tmp)
+    call get_command_argument(16, tmp)
     read(tmp,*,iostat=ios) hybrid_mode_i
     if (ios /= 0 .or. (hybrid_mode_i /= 0 .and. hybrid_mode_i /= 1 .and. hybrid_mode_i /= 2)) then
       stop 'ERROR: invalid hybrid_mode (use 0=off,1=auto,2=force)'
     end if
   end if
   if (argc >= 17) then
-    call get_solver_argument(17, tmp)
+    call get_command_argument(17, tmp)
     read(tmp,*,iostat=ios) hybrid_band_deg
     if (ios /= 0 .or. hybrid_band_deg < 0.0_wp) stop 'ERROR: invalid hybrid_band_deg'
   end if
   if (argc >= 18) then
-    call get_solver_argument(18, tmp)
+    call get_command_argument(18, tmp)
     read(tmp,*,iostat=ios) complex_vertex_threshold
     if (ios /= 0 .or. complex_vertex_threshold < 3_int32) stop 'ERROR: invalid complex_vertex_threshold'
   end if
   if (argc >= 19) then
-    call get_solver_argument(19, tmp)
+    call get_command_argument(19, tmp)
     read(tmp,*,iostat=ios) hybrid_transition_deg
     if (ios /= 0 .or. hybrid_transition_deg < 0.0_wp) stop 'ERROR: invalid hybrid_transition_deg'
   end if
@@ -283,7 +275,7 @@ contains
   open(4, file=trim(infile), status='old', iostat=ios)
   if (ios /= 0) stop 'ERROR: cannot open input file'
 
-  call default_output_path(trim(infile), outfile, '_quadrature.txt')
+  call default_output_path(trim(infile), outfile, '_spectral.txt')
   open(2, file=trim(outfile), status='replace', iostat=ios)
   if (ios /= 0) stop 'ERROR: cannot open output file'
 
@@ -640,25 +632,26 @@ contains
     mem_obs_bytes = 6_int64*obs_cells64*8_int64
     mem_source_bytes = int(cap,int64)*7_int64*8_int64
     mem_total_bytes = mem_obs_bytes+mem_source_bytes+mem_solver_bytes
-    write(*,'(2A)') 'DIAG|gauss_legendre|meta|normalization=',trim(normalization_name)
-    write(*,'(A)') 'DIAG|gauss_legendre|meta|condon_shortley_phase=excluded'
-    write(*,'(A)') 'DIAG|gauss_legendre|meta|algorithm=native_gauss_legendre_fourier'
-    write(*,'(A)') 'DIAG|gauss_legendre|meta|recurrence=fukushima_extended_range_radix_2_512'
-    write(*,'(A,I0)') 'DIAG|gauss_legendre|meta|source_capacity=',cap
-    write(*,'(A,I0)') 'DIAG|gauss_legendre|meta|source_elements=',ns
-    write(*,'(A,I0)') 'DIAG|gauss_legendre|meta|collective_bodies=',nbody_total
-    write(*,'(A,I0)') 'DIAG|gauss_legendre|meta|lmax_used=',lmax_use
-    write(*,'(A,I0)') 'DIAG|gauss_legendre|meta|ntheta_fit=',ntheta_fit
-    write(*,'(A,I0)') 'DIAG|gauss_legendre|meta|nphi_fit=',nphi_fit
-    write(*,'(A,ES12.4)') 'DIAG|gauss_legendre|meta|reg_lambda_used=',reg_lambda_use
-    write(*,'(A,F8.3)') 'DIAG|gauss_legendre|meta|reg_power_used=',reg_power_use
-    write(*,'(A,F8.3)') 'DIAG|gauss_legendre|meta|joint_strength=',joint_strength
-    write(*,'(A,ES16.8)') 'DIAG|gauss_legendre|meta|weighted_residual_energy=',fit_rss
-    write(*,'(A,ES16.8)') 'DIAG|gauss_legendre|meta|effective_degrees_of_freedom=',effective_dof
-    write(*,'(A,F12.6)') 'DIAG|gauss_legendre|memory|obs_arrays_mib=',bytes_to_mib(mem_obs_bytes)
-    write(*,'(A,F12.6)') 'DIAG|gauss_legendre|memory|source_arrays_mib=',bytes_to_mib(mem_source_bytes)
-    write(*,'(A,F12.6)') 'DIAG|gauss_legendre|memory|solver_arrays_mib=',bytes_to_mib(mem_solver_bytes)
-    write(*,'(A,F12.6)') 'DIAG|gauss_legendre|memory|total_est_mib=',bytes_to_mib(mem_total_bytes)
+    write(*,'(A,I0)') 'DIAG|spectral|meta|normalization_option=',normalization
+    write(*,'(2A)') 'DIAG|spectral|meta|normalization=',trim(normalization_name)
+    write(*,'(A)') 'DIAG|spectral|meta|condon_shortley_phase=excluded'
+    write(*,'(A)') 'DIAG|spectral|meta|algorithm=native_gauss_legendre_fourier'
+    write(*,'(A)') 'DIAG|spectral|meta|recurrence=fukushima_extended_range_radix_2_512'
+    write(*,'(A,I0)') 'DIAG|spectral|meta|source_capacity=',cap
+    write(*,'(A,I0)') 'DIAG|spectral|meta|source_elements=',ns
+    write(*,'(A,I0)') 'DIAG|spectral|meta|collective_bodies=',nbody_total
+    write(*,'(A,I0)') 'DIAG|spectral|meta|lmax_used=',lmax_use
+    write(*,'(A,I0)') 'DIAG|spectral|meta|ntheta_fit=',ntheta_fit
+    write(*,'(A,I0)') 'DIAG|spectral|meta|nphi_fit=',nphi_fit
+    write(*,'(A,ES12.4)') 'DIAG|spectral|meta|reg_lambda_used=',reg_lambda_use
+    write(*,'(A,F8.3)') 'DIAG|spectral|meta|reg_power_used=',reg_power_use
+    write(*,'(A,F8.3)') 'DIAG|spectral|meta|joint_strength=',joint_strength
+    write(*,'(A,ES16.8)') 'DIAG|spectral|meta|weighted_residual_energy=',fit_rss
+    write(*,'(A,ES16.8)') 'DIAG|spectral|meta|effective_degrees_of_freedom=',effective_dof
+    write(*,'(A,F12.6)') 'DIAG|spectral|memory|obs_arrays_mib=',bytes_to_mib(mem_obs_bytes)
+    write(*,'(A,F12.6)') 'DIAG|spectral|memory|source_arrays_mib=',bytes_to_mib(mem_source_bytes)
+    write(*,'(A,F12.6)') 'DIAG|spectral|memory|solver_arrays_mib=',bytes_to_mib(mem_solver_bytes)
+    write(*,'(A,F12.6)') 'DIAG|spectral|memory|total_est_mib=',bytes_to_mib(mem_total_bytes)
   end if
 
   ! ------------------------------------------
@@ -851,7 +844,7 @@ contains
 
   call cpu_time(t_phase0)
   if (nfile /= 0) then
-    write(2,'(A)') '# solver=gauss_legendre'
+    write(2,'(A)') '# solver=spectral'
     write(2,'(A,I0)') '# normalization_option=',normalization
     out_body_id = 1
     if (hybrid_active) then
@@ -904,15 +897,15 @@ contains
 
   if (diag_enabled) then
     call cpu_time(t_body1)
-    write(*,'(A,F12.6)') 'DIAG|gauss_legendre|time|obs_grid_s=', real(t_obsgrid_s, wp)
-    write(*,'(A,F12.6)') 'DIAG|gauss_legendre|time|source_mesh_s=', real(t_source_s, wp)
-    write(*,'(A,F12.6)') 'DIAG|gauss_legendre|time|fit_assembly_s=', real(t_fit_s, wp)
-    write(*,'(A,F12.6)') 'DIAG|gauss_legendre|time|linear_solve_s=', real(t_solve_s, wp)
-    write(*,'(A,F12.6)') 'DIAG|gauss_legendre|time|field_eval_s=', real(t_eval_s, wp)
-    write(*,'(A,F12.6)') 'DIAG|gauss_legendre|time|hybrid_direct_eval_s=', real(t_hybrid_s, wp)
-    write(*,'(A,F12.6)') 'DIAG|gauss_legendre|time|output_write_s=', real(t_output_s, wp)
-    write(*,'(A,I0)') 'DIAG|gauss_legendre|meta|hybrid_cells=', hybrid_cells
-    write(*,'(A,F12.6)') 'DIAG|gauss_legendre|time|body_total_s=', real(t_body1 - t_body0, wp)
+    write(*,'(A,F12.6)') 'DIAG|spectral|time|obs_grid_s=', real(t_obsgrid_s, wp)
+    write(*,'(A,F12.6)') 'DIAG|spectral|time|source_mesh_s=', real(t_source_s, wp)
+    write(*,'(A,F12.6)') 'DIAG|spectral|time|fit_assembly_s=', real(t_fit_s, wp)
+    write(*,'(A,F12.6)') 'DIAG|spectral|time|linear_solve_s=', real(t_solve_s, wp)
+    write(*,'(A,F12.6)') 'DIAG|spectral|time|field_eval_s=', real(t_eval_s, wp)
+    write(*,'(A,F12.6)') 'DIAG|spectral|time|hybrid_direct_eval_s=', real(t_hybrid_s, wp)
+    write(*,'(A,F12.6)') 'DIAG|spectral|time|output_write_s=', real(t_output_s, wp)
+    write(*,'(A,I0)') 'DIAG|spectral|meta|hybrid_cells=', hybrid_cells
+    write(*,'(A,F12.6)') 'DIAG|spectral|time|body_total_s=', real(t_body1 - t_body0, wp)
   end if
 
   close(4)
@@ -920,15 +913,6 @@ contains
 
 contains
 
-  ! First three CLI arguments are shared; harmonic controls follow option 8.
-  subroutine get_solver_argument(number, value)
-    integer, intent(in) :: number
-    character(len=*), intent(out) :: value
-    integer :: actual
-    actual = number
-    if (number > 3) actual = number+5
-    call get_command_argument(actual,value)
-  end subroutine get_solver_argument
 
   pure real(wp) function bytes_to_mib(nbytes)
     integer(int64), intent(in) :: nbytes

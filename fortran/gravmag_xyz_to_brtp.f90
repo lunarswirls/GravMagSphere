@@ -35,6 +35,7 @@ program gravmag_xyz_to_brtp
 
   character(len=512) :: infile, outfile, line
   character(len=32)  :: unit_lbl
+  character(len=512) :: meta_option, meta_normalization
   character(len=512) :: meta_solver, meta_collective, meta_lmax, meta_auto
   integer(int32) :: argc, ios
   integer(int32) :: inunit, outunit
@@ -67,6 +68,8 @@ program gravmag_xyz_to_brtp
   if (ios /= 0) stop 'ERROR: cannot open output file'
 
   unit_lbl = ''
+  meta_option = ''
+  meta_normalization = ''
   meta_solver = ''
   meta_collective = ''
   meta_lmax = ''
@@ -87,6 +90,8 @@ program gravmag_xyz_to_brtp
 
     ! pass over comments, unit hints from the source header
     if (line(1:1) == '#') then
+      if (index(line, '# normalization_option=') == 1) meta_option = trim(line)
+      if (index(line, '# normalization=') == 1) meta_normalization = trim(line)
       if (index(line, '# solver=') == 1) meta_solver = trim(line)
       if (index(line, '# collective_multi_body=') == 1) meta_collective = trim(line)
       if (index(line, '# lmax=') == 1 .and. index(line, 'reg_lambda=') > 0) meta_lmax = trim(line)
@@ -115,6 +120,8 @@ program gravmag_xyz_to_brtp
       ! write one self-describing header once, then stream data rows
       write(outunit,'(A)') '# converted from cartesian xyz to spherical br,btheta,bphi'
       if (len_trim(meta_solver) > 0) write(outunit,'(A)') trim(meta_solver)
+      if (len_trim(meta_option) > 0) write(outunit,'(A)') trim(meta_option)
+      if (len_trim(meta_normalization) > 0) write(outunit,'(A)') trim(meta_normalization)
       if (len_trim(meta_collective) > 0) write(outunit,'(A)') trim(meta_collective)
       if (len_trim(meta_lmax) > 0) write(outunit,'(A)') trim(meta_lmax)
       if (len_trim(meta_auto) > 0) write(outunit,'(A)') trim(meta_auto)

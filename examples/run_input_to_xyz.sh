@@ -10,6 +10,7 @@ set -euo pipefail
 #     [auto_mode] [joint_strength] [edge_correction] [hybrid_mode] \
 #     [hybrid_band_deg] [complex_vertex_threshold] [hybrid_transition_deg]
 #   Optional args:
+#     --normalization 1|2|3 (spectral only)
 #     --refine-factor N --lmax N --ntheta-fit N --nphi-fit N
 #     --reg-lambda X --reg-power P
 #     --source-nlat N --source-nlon N --source-nr N
@@ -29,11 +30,12 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 SOLVER="${1:-spectral}"
-
-# accept legacy selectors while dispatching canonical method names
 case "${SOLVER}" in
-  direct) SOLVER="direct_sum" ;;
-  gauss) SOLVER="spectral" ;;
+  direct_sum|spectral|gauss_legendre) ;;
+  *)
+    echo "ERROR: solver must be direct_sum, spectral, or gauss_legendre (got: ${SOLVER})" >&2
+    exit 2
+    ;;
 esac
 R_SPHERE_KM="${2:-}"
 INPUT_FILE="${3:-}"
@@ -59,9 +61,22 @@ HYBRID_TRANSITION_DEG="0.75"
 SPECTRAL_FORCE_FULL="0"
 direct_sum_force_full="0"
 
+NORMALIZATION=1
 positional=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --normalization)
+      if [[ "$SOLVER" != spectral ]]; then
+        echo "ERROR: --normalization applies only to spectral" >&2
+        exit 2
+      fi
+      if [[ ! "${2:-}" =~ ^[123]$ ]]; then
+        echo "ERROR: spectral normalization must be 1, 2 or 3" >&2
+        exit 2
+      fi
+      NORMALIZATION="$2"
+      shift 2
+      ;;
     --no-local-correction)
       EDGE_CORRECTION="0"
       SPECTRAL_FORCE_FULL="1"
@@ -181,7 +196,7 @@ if [[ ${#positional[@]} -ge 16 ]]; then COMPLEX_VERTEX_THRESHOLD="${positional[1
 if [[ ${#positional[@]} -ge 17 ]]; then HYBRID_TRANSITION_DEG="${positional[16]}"; SPECTRAL_FORCE_FULL="1"; fi
 
 if [[ -z "${R_SPHERE_KM}" || -z "${INPUT_FILE}" ]]; then
-  echo "Usage: $0 <solver> <R_sphere_km> <input_in_file> [xyz_output_file] [refine_factor] [lmax] [ntheta_fit] [nphi_fit] [reg_lambda] [reg_power] [source_nlat] [source_nlon] [source_nr] [auto_mode] [joint_strength] [edge_correction] [hybrid_mode] [hybrid_band_deg] [complex_vertex_threshold] [hybrid_transition_deg] [--refine-factor N] [--lmax N] [--ntheta-fit N] [--nphi-fit N] [--reg-lambda X] [--reg-power P] [--source-nlat N] [--source-nlon N] [--source-nr N] [--auto-mode 0|1] [--joint-strength X] [--edge-correction 0|1] [--hybrid-mode 0|1|2] [--hybrid-band-deg X] [--complex-vertex-threshold N] [--hybrid-transition-deg X] [--no-local-correction]"
+  echo "Usage: $0 <solver> <R_sphere_km> <input_in_file> [xyz_output_file] [refine_factor] [lmax] [ntheta_fit] [nphi_fit] [reg_lambda] [reg_power] [source_nlat] [source_nlon] [source_nr] [auto_mode] [joint_strength] [edge_correction] [hybrid_mode] [hybrid_band_deg] [complex_vertex_threshold] [hybrid_transition_deg] [--normalization 1|2|3] [--refine-factor N] [--lmax N] [--ntheta-fit N] [--nphi-fit N] [--reg-lambda X] [--reg-power P] [--source-nlat N] [--source-nlon N] [--source-nr N] [--auto-mode 0|1] [--joint-strength X] [--edge-correction 0|1] [--hybrid-mode 0|1|2] [--hybrid-band-deg X] [--complex-vertex-threshold N] [--hybrid-transition-deg X] [--no-local-correction]"
   exit 2
 fi
 
@@ -217,17 +232,17 @@ case "${SOLVER}" in
   spectral)
     # spectral pipeline: source mesh -> harmonic fit -> XYZ field table.
     if [[ "${SPECTRAL_FORCE_FULL}" == "0" ]]; then
-      echo "+ step1 spectral(auto): ./gravmag_sphere_spectral ${R_SPHERE_KM} ${INPUT_FILE} ${XYZ_OUT}"
+      echo "+ step1 spectral(auto): ./gravmag_sphere_spectral ${R_SPHERE_KM} ${INPUT_FILE} ${XYZ_OUT} --normalization ${NORMALIZATION}"
       "${ROOT_DIR}/gravmag_sphere_spectral" \
-        "${R_SPHERE_KM}" "${INPUT_FILE}" "${XYZ_OUT}"
+        "${R_SPHERE_KM}" "${INPUT_FILE}" "${XYZ_OUT}" --normalization "$NORMALIZATION"
     else
-      echo "+ step1 spectral: ./gravmag_sphere_spectral ${R_SPHERE_KM} ${INPUT_FILE} ${XYZ_OUT} ${LMAX} ${REFINE_FACTOR} ${NTHETA_FIT} ${NPHI_FIT} ${REG_LAMBDA} ${REG_POWER} ${SOURCE_NLAT} ${SOURCE_NLON} ${SOURCE_NR} ${AUTO_MODE} ${JOINT_STRENGTH} ${EDGE_CORRECTION} ${HYBRID_MODE} ${HYBRID_BAND_DEG} ${COMPLEX_VERTEX_THRESHOLD} ${HYBRID_TRANSITION_DEG}"
+      echo "+ step1 spectral: ./gravmag_sphere_spectral ${R_SPHERE_KM} ${INPUT_FILE} ${XYZ_OUT} ${LMAX} ${REFINE_FACTOR} ${NTHETA_FIT} ${NPHI_FIT} ${REG_LAMBDA} ${REG_POWER} ${SOURCE_NLAT} ${SOURCE_NLON} ${SOURCE_NR} ${AUTO_MODE} ${JOINT_STRENGTH} ${EDGE_CORRECTION} ${HYBRID_MODE} ${HYBRID_BAND_DEG} ${COMPLEX_VERTEX_THRESHOLD} ${HYBRID_TRANSITION_DEG} --normalization ${NORMALIZATION}"
       "${ROOT_DIR}/gravmag_sphere_spectral" \
         "${R_SPHERE_KM}" "${INPUT_FILE}" "${XYZ_OUT}" \
         "${LMAX}" "${REFINE_FACTOR}" "${NTHETA_FIT}" "${NPHI_FIT}" \
         "${REG_LAMBDA}" "${REG_POWER}" "${SOURCE_NLAT}" "${SOURCE_NLON}" "${SOURCE_NR}" \
         "${AUTO_MODE}" "${JOINT_STRENGTH}" "${EDGE_CORRECTION}" \
-        "${HYBRID_MODE}" "${HYBRID_BAND_DEG}" "${COMPLEX_VERTEX_THRESHOLD}" "${HYBRID_TRANSITION_DEG}"
+        "${HYBRID_MODE}" "${HYBRID_BAND_DEG}" "${COMPLEX_VERTEX_THRESHOLD}" "${HYBRID_TRANSITION_DEG}" --normalization "$NORMALIZATION"
     fi
     ;;
   direct_sum)
@@ -247,10 +262,6 @@ case "${SOLVER}" in
     "${ROOT_DIR}/gravmag_sphere_gauss_legendre" \
       "${R_SPHERE_KM}" "${INPUT_FILE}" "${XYZ_OUT}" \
       "${SOURCE_NR}" "${SOURCE_NLAT}" "${SOURCE_NLON}" "${REFINE_FACTOR}"
-    ;;
-  *)
-    echo "ERROR: solver must be 'spectral', 'direct_sum', or 'gauss_legendre' (got: ${SOLVER})"
-    exit 2
     ;;
 esac
 

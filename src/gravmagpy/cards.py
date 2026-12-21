@@ -6,7 +6,7 @@ import numpy as np
 
 from .geometry import source_array
 from .utils import artifact_path, run_fortran
-from .utils.fortran import _solver_name
+from .utils.fortran import validate_grid_solver
 
 
 def read_input(path):
@@ -96,10 +96,8 @@ def write_source_input(sources, path, *, radius_km=1737.4, grid=None, mesh=(4, 1
 
 def run_grid_model(input_path, output_path=None, *, radius_km=1737.4, solver="direct_sum", options=(), **build_options):
     """run an existing direct_sum, spectral, or gauss_legendre .in model"""
-    solver = _solver_name(solver)
     suffixes = {"direct_sum": ".txt", "spectral": "_spectral.txt", "gauss_legendre": "_quadrature.txt"}
-    if solver not in suffixes:
-        raise ValueError("solver must be direct_sum, spectral, or gauss_legendre")
+    validate_grid_solver(solver)
     input_path = Path(input_path).expanduser().resolve()
     output_path = (artifact_path(input_path, suffix=suffixes[solver])
                    if output_path is None else Path(output_path).expanduser().resolve())

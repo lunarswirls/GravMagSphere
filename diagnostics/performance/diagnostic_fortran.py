@@ -47,10 +47,6 @@ class BenchmarkCase:
     solver: str
 
 
-def solver_diag_key(solver: str) -> str:
-    return solver
-
-
 def run_cmd(
     cmd: Sequence[str],
     cwd: Path,
@@ -153,6 +149,9 @@ def build_binaries(
         *common,
         *omp_flags,
         f"-J{mod_dir}", f"-I{mod_dir}", str(paths),
+        str(source_dir / "gravmag_sphere_harmonics.f90"),
+        str(source_dir / "gravmag_sphere_transform.f90"),
+        str(source_dir / "gravmag_sphere_normalized.f90"),
         str(spectral),
         "-o",
         str(bin_dir / "gravmag_sphere_spectral"),
@@ -429,9 +428,7 @@ def benchmark_subcommand(args: argparse.Namespace) -> Dict[str, object]:
             mem_totals: Dict[str, List[float]] = {}
             for run in run_records:
                 diag = run["diag"]  # type: ignore[assignment]
-                solver_diag = (
-                    diag.get(solver_diag_key(case.solver), {}) if isinstance(diag, dict) else {}
-                )
+                solver_diag = diag.get(case.solver, {}) if isinstance(diag, dict) else {}
                 for key, value in solver_diag.get("time", {}).items():
                     stage_totals.setdefault(key, []).append(float(value))
                 for key, value in solver_diag.get("memory", {}).items():
@@ -612,7 +609,7 @@ def lmax_sweep_subcommand(args: argparse.Namespace) -> Dict[str, object]:
             "edge_amp": edge_amp,
             "edge_overshoot": edge_overshoot,
             "ringing_ok": ringing_ok,
-            "diag": diag.get(solver_diag_key("spectral"), {}),
+            "diag": diag.get("spectral", {}),
         }
         rows.append(row)
 

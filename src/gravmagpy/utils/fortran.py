@@ -20,9 +20,18 @@ def fortran_source_dir():
     raise FileNotFoundError("Fortran sources are missing; reinstall gravmagpy from its source distribution or wheel")
 
 
-def _solver_name(solver):
-    """resolve legacy selectors to the method names used by the backends"""
-    return {"direct": "direct_sum", "gauss": "spectral"}.get(solver, solver)
+_GRID_SOURCES = {
+    "direct_sum": [f"gravmag_sphere_{part}.f90" for part in ("state", "subs", "physics", "direct_sum")],
+    "spectral": ["gravmag_sphere_harmonics.f90", "gravmag_sphere_transform.f90",
+                 "gravmag_sphere_normalized.f90", "gravmag_sphere_spectral.f90"],
+    "gauss_legendre": ["gravmag_sphere_gauss_legendre.f90"],
+}
+GRID_SOLVERS = tuple(_GRID_SOURCES)
+
+
+def validate_grid_solver(solver):
+    if solver not in GRID_SOLVERS:
+        raise ValueError(f"unknown grid solver {solver!r}, choose from {', '.join(GRID_SOLVERS)}")
 
 
 def build_fortran(target="orbital", *, compiler=None, build_dir=None, force=False):
@@ -31,13 +40,9 @@ def build_fortran(target="orbital", *, compiler=None, build_dir=None, force=Fals
     targets are orbital (shared library), direct_sum, spectral, gauss_legendre, xyz_to_brtp, and
     dipole_grid (executables); an installed gfortran compiler is required
     """
-    target = _solver_name(target)
     targets = {
         "orbital": ["orbital.f90"],
-        "direct_sum": [f"gravmag_sphere_{part}.f90" for part in ("state", "subs", "physics", "direct_sum")],
-        "spectral": ["gravmag_sphere_spectral.f90"],
-        "gauss_legendre": ["gravmag_sphere_harmonics.f90", "gravmag_sphere_transform.f90",
-                           "gravmag_sphere_normalized.f90", "gravmag_sphere_gauss_legendre.f90"],
+        **_GRID_SOURCES,
         "xyz_to_brtp": ["gravmag_xyz_to_brtp.f90"],
         "dipole_grid": ["gravmag_sphere_dipole_grid_fit.f90"],
     }
@@ -52,7 +57,7 @@ def build_fortran(target="orbital", *, compiler=None, build_dir=None, force=Fals
     if target != "orbital":
         sources.insert(0, source_dir / "gravmag_paths.f90")
     flags = ["-std=f2008", "-O3", "-ffree-line-length-none"]
-    if target == "gauss_legendre":
+    if target == "spectral":
         flags += ["-fopenmp"]
     suffix = ".exe" if sys.platform == "win32" else ""
     if target == "orbital":
@@ -85,7 +90,6 @@ def run_fortran(target, arguments, *, compiler=None, build_dir=None, cwd=None, t
     return subprocess.CompletedProcess; treat fortran stop 'error' messages as
     failures even when the fortran runtime returns exit status zero
     """
-    target = _solver_name(target)
     if target == "orbital":
         raise ValueError("orbital is a shared library; use gravmagpy.predict_field")
     executable = build_fortran(target, compiler=compiler, build_dir=build_dir)

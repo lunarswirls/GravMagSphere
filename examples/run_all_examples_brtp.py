@@ -4,7 +4,7 @@ Run every example input through the Fortran pipeline and generate 2x2 plots :)
 
 This script is the Python-side "batch driver":
 1) compile required Fortran tools,
-2) run either spectral or direct_sum solver to XYZ output,
+2) run the selected grid solver to produce XYZ output,
 3) convert XYZ -> Br/Btheta/Bphi/Btot,
 4) plot summed multi-body response for each case!
 """
@@ -12,9 +12,12 @@ This script is the Python-side "batch driver":
 import argparse
 import re
 import subprocess
+import sys
 from pathlib import Path
-import matplotlib.pyplot as plt
 import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from gravmagpy.utils.fortran import GRID_SOLVERS
 
 
 def run_cmd(cmd, cwd):
@@ -121,6 +124,8 @@ def parse_unit_from_fname(path: Path):
 
 def plot_brtp(data, out_png: Path, title: str, unit: str):
     """Create and save Br/Btheta/Bphi/Btot 2x2 panel figure."""
+    import matplotlib.pyplot as plt
+
     keys = ["Br", "Btheta", "Bphi", "Btot"]
     labels = ["Br", "Btheta", "Bphi", "Btot"]
     fig, axes = plt.subplots(2, 2, figsize=(11, 8), constrained_layout=True)
@@ -221,7 +226,9 @@ def main():
     ap = argparse.ArgumentParser(
         description="Run all example inputs, convert XYZ->Br/Btheta/Bphi, and plot Br/Btheta/Bphi/Btot."
     )
-    ap.add_argument("--solver", choices=["spectral", "direct_sum", "gauss_legendre", "direct", "gauss"], default="spectral")
+    ap.add_argument("--solver", choices=GRID_SOLVERS, default="spectral")
+    ap.add_argument("--normalization", type=int, choices=(1, 2, 3),
+                    help="Spectral only. 1 unnormalized, 2 Schmidt, 3 fully normalized")
     ap.add_argument("--rsphere-km", type=float, default=1737.4)
     ap.add_argument("--refine-factor", type=int, default=2)
     ap.add_argument("--lmax", type=int, default=24)
@@ -236,7 +243,8 @@ def main():
     ap.add_argument("--output-dir", default=None)
     ap.add_argument("--figs-dir", default=None)
     args = ap.parse_args()
-    args.solver = {"direct": "direct_sum", "gauss": "spectral"}.get(args.solver, args.solver)
+    if args.normalization is not None and args.solver != "spectral":
+        ap.error("--normalization applies only to spectral")
 
     cwd = Path(__file__).resolve().parent
     examples_dir = cwd / args.examples_dir
@@ -263,11 +271,9 @@ def main():
 
         # Keep this parse for early input-format validation (Card 5 exists)
         _ = first_body_ifield(ex)
-        use_spectral = args.solver == "spectral"
-        solver_label = args.solver
 
-        print(f"[RUN] {ex.name} ({solver_label})")
-        if use_spectral:
+        print(f"[RUN] {ex.name} ({args.solver})")
+        if args.solver == "spectral":
             run_cmd(
                 [
                     "./gravmag_sphere_spectral",
@@ -283,6 +289,7 @@ def main():
                     f"{args.source_nlat}",
                     f"{args.source_nlon}",
                     f"{args.source_nr}",
+                    "--normalization", str(args.normalization or 1),
                 ],
                 cwd,
             )
@@ -311,7 +318,7 @@ def main():
         total = aggregate_total(data)
         unit = parse_unit_from_header(out_brtp) or parse_unit_from_fname(out_brtp)
         human = pretty_case_name(stem)
-        title = f"{human} [{solver_label}]: Br / Btheta / Bphi / Btot (summed over bodies)"
+        title = f"{human} [{args.solver}]: Br / Btheta / Bphi / Btot (summed over bodies)"
         plot_brtp(total, out_png, title, unit)
         print(f"[OK ] wrote {out_xyz}, {out_brtp}, {out_png}")
 

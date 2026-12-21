@@ -12,7 +12,7 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from gravmagpy import block, run_grid_model, run_sphere_model, sphere_model, write_model_input
+from gravmagpy import block, run_fortran, run_grid_model, run_sphere_model, sphere_model, write_model_input
 from gravmagpy.utils import artifact_path, build_fortran, input_directory
 
 
@@ -73,33 +73,43 @@ class output_path_tests(unittest.TestCase):
         with self.assertRaises(ValueError):
             artifact_path(self.input_path, name="../escape.txt")
 
-    def test_direct_alias_in_cards_and_shell(self):
+    def test_direct_sum_in_cards_and_shell(self):
         scripts = self.make_launchers()
         expected = np.loadtxt(run_grid_model(self.input_path, solver="direct_sum", options=(1,))["output_path"])
-        actual = run_grid_model(self.input_path, solver="direct", options=(1,))
-        np.testing.assert_array_equal(np.loadtxt(actual["output_path"]), expected)
-        output = self.root / "direct.txt"
-        self.run_command(["bash", scripts / "run_input_to_xyz.sh", "direct", 1737.4,
+        output = self.root / "direct_sum.txt"
+        self.run_command(["bash", scripts / "run_input_to_xyz.sh", "direct_sum", 1737.4,
                           self.input_path, output, "--refine-factor", 1])
         np.testing.assert_array_equal(np.loadtxt(output), expected)
 
-    def test_removed_point_source_selector_is_rejected(self):
-        with self.assertRaises(ValueError):
-            build_fortran("point_source")
-        with self.assertRaises(ValueError):
-            run_grid_model(self.input_path, solver="point_source")
-        with self.assertRaises(ValueError):
-            run_sphere_model(self.model, solver="point_source")
-        scripts = self.make_launchers()
-        for command in (
-                ["bash", scripts / "run_input_to_xyz.sh", "point_source", 1737.4, self.input_path],
-                ["bash", scripts / "run_all_examples_end_to_end.sh", "point_source", 1737.4, self.case_dir],
-                [sys.executable, scripts / "run_all_examples_brtp.py", "--solver", "point_source"]):
-            with self.subTest(command=command):
-                result = subprocess.run(list(map(str, command)), cwd=self.cwd, capture_output=True,
-                                        text=True, timeout=30)
-                self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
-                self.assertIn("direct_sum", result.stdout + result.stderr)
+    def test_removed_selectors_are_rejected_before_execution(self):
+        scripts = self.root / "launchers"
+        scripts.mkdir()
+        for name in ("run_input_to_xyz.sh", "run_all_examples_end_to_end.sh", "run_all_examples_brtp.py"):
+            shutil.copy2(self.repo / "examples" / name, scripts / name)
+        environment = dict(os.environ, PYTHONPATH=str(self.repo / "src"))
+        for solver in ("direct", "gauss", "point_source"):
+            with self.subTest(solver=solver):
+                with self.assertRaises(ValueError):
+                    build_fortran(solver)
+                with self.assertRaises(ValueError):
+                    run_fortran(solver, [])
+                with self.assertRaises(ValueError):
+                    run_grid_model(self.input_path, solver=solver)
+                with self.assertRaises(ValueError):
+                    run_sphere_model(self.model, solver=solver)
+            for command in (
+                    ["bash", scripts / "run_input_to_xyz.sh", solver, 1737.4, self.input_path],
+                    ["bash", scripts / "run_all_examples_end_to_end.sh", solver, 1737.4, self.case_dir],
+                    [sys.executable, scripts / "run_all_examples_brtp.py", "--solver", solver,
+                     "--examples-dir", self.case_dir]):
+                with self.subTest(command=command):
+                    result = subprocess.run(list(map(str, command)), cwd=self.cwd, env=environment,
+                                            capture_output=True, text=True, timeout=30)
+                    self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                    for name in ("direct_sum", "spectral", "gauss_legendre"):
+                        self.assertIn(name, result.stderr)
+        self.assertFalse((self.case_dir / "output").exists())
+        self.assertFalse((self.case_dir / "figs").exists())
 
     def test_fortran_direct_sum_spectral_conversion_and_explicit_paths(self):
         direct_sum = build_fortran("direct_sum")
@@ -139,6 +149,44 @@ class output_path_tests(unittest.TestCase):
         np.testing.assert_allclose(np.loadtxt(explicit), expected)
         self.run_command(["bash", scripts / "run_all_examples_end_to_end.sh", "gauss_legendre", 1737.4, self.case_dir])
         self.assertTrue((self.case_dir / "output/small_brtp.txt").is_file())
+
+    def test_spectral_normalization_across_launchers(self):
+        scripts = self.make_launchers()
+        output = self.case_dir / "output"
+        for number in (1, 2, 3):
+            with self.subTest(normalization=number):
+                flag = ["--normalization", number]
+                expected = run_sphere_model(self.model, solver="spectral",
+                                            solver_options={"normalization": number, "lmax": 4,
+                                                            "ntheta_fit": 12, "nphi_fit": 24})
+                controls = ["--lmax", 4, "--ntheta-fit", 12, "--nphi-fit", 24]
+                for command in (["bash", scripts / "run_gravmag_sphere_spectral.sh"],
+                                ["bash", scripts / "run_input_to_xyz.sh", "spectral"]):
+                    path = self.root / "chosen.txt"
+                    self.run_command([*command, 1737.4, self.input_path, path, *controls, *flag])
+                    self.assertIn(f"# normalization_option={number}", path.read_text())
+                    np.testing.assert_allclose(np.loadtxt(path), expected["raw_output"])
+        self.run_command(["bash", scripts / "run_all_examples_end_to_end.sh", "spectral",
+                          1737.4, self.case_dir, "", 2, 4, 12, 24, "--normalization", 2])
+        for suffix in ("xyz", "brtp"):
+            self.assertIn("# normalization_option=2", (output / f"small_{suffix}.txt").read_text())
+        self.run_command([build_fortran("spectral"), 1737.4, self.input_path, "--normalization", 3])
+        self.assertIn("# normalization_option=3", (output / "small_spectral.txt").read_text())
+
+    def test_volume_launchers_reject_normalization(self):
+        scripts = self.make_launchers()
+        for command in (
+                ["bash", scripts / "run_gravmag_sphere_gauss_legendre.sh", 1737.4, self.input_path],
+                ["bash", scripts / "run_input_to_xyz.sh", "gauss_legendre", 1737.4, self.input_path],
+                ["bash", scripts / "run_all_examples_end_to_end.sh", "gauss_legendre", 1737.4, self.case_dir],
+                [sys.executable, scripts / "run_all_examples_brtp.py", "--solver", "gauss_legendre"]):
+            with self.subTest(command=command):
+                run = subprocess.run([*map(str, command), "--normalization", "2"], cwd=self.cwd,
+                                     env=dict(os.environ, PYTHONPATH=str(self.repo / "src")),
+                                     capture_output=True, text=True, timeout=30)
+                self.assertEqual(run.returncode, 2, run.stdout + run.stderr)
+                self.assertIn("spectral", run.stderr)
+        self.assertFalse((self.case_dir / "output").exists())
 
     def test_synthetic_inversion_example(self):
         script = self.case_dir / "synthetic_inversion.py"
@@ -212,6 +260,10 @@ class output_path_tests(unittest.TestCase):
                           "--examples-dir", self.case_dir, "--output-dir", "custom_output", "--figs-dir", "custom_figs"])
         self.assertTrue((scripts / "custom_output/small_xyz.txt").is_file())
         self.assertTrue((scripts / "custom_figs/small_brtp_2x2.png").is_file())
+        self.run_command([sys.executable, scripts / "run_all_examples_brtp.py", "--solver", "spectral",
+                          "--examples-dir", self.case_dir, "--normalization", 3, "--lmax", 4,
+                          "--ntheta-fit", 12, "--nphi-fit", 24])
+        self.assertIn("# normalization_option=3", (self.case_dir / "output/small_brtp.txt").read_text())
         self.run_command([sys.executable, scripts / "run_all_examples_brtp.py", "--solver", "gauss_legendre",
                           "--examples-dir", self.case_dir, "--refine-factor", 1])
         np.testing.assert_allclose(np.loadtxt(self.case_dir / "output/small_xyz.txt"),

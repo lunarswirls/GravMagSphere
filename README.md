@@ -11,18 +11,16 @@ The toolkit models finite blocks, polygonal bodies, and source layers on a spher
 | Method | Fortran source / executable | Calculation |
 |---|---|---|
 | `direct_sum` | `gravmag_sphere_direct_sum` | Uses magnetic surface-charge quadrature or gravity midpoint-volume quadrature, summing contributions on a regular observation grid |
-| `spectral` | `gravmag_sphere_spectral` | Unnormalized spherical-harmonic fit with dense regularized least squares and optional local/hybrid corrections |
-| `gauss_legendre` | `gravmag_sphere_gauss_legendre` | Three options: unnormalized volume quadrature (1), Schmidt normalized harmonics (2), fully normalized harmonics (3) |
+| `spectral` | `gravmag_sphere_spectral` | Spherical harmonic field with unnormalized (1), Schmidt semi-normalized (2) or fully normalized (3) harmonics and optional edge and hybrid corrections |
+| `gauss_legendre` | `gravmag_sphere_gauss_legendre` | Gauss–Legendre volume quadrature over longitude, latitude and radius |
 | `orbital` | `orbital.f90` shared library | Evaluates magnetic volume kernels at arbitrary observation positions for prediction and inversion |
 | `dipole_grid` | `gravmag_sphere_dipole_grid_fit` | Fits equivalent magnetic point-dipole moments on a fixed source grid |
 
-Choose a grid method with `run_sphere_model(..., solver="direct_sum")`, `solver="spectral"`, or `solver="gauss_legendre"`. Direct summation field calculations use single precision; the spectral, Gauss–Legendre, and orbital kernels use double precision. Resolution controls differ by method, so compare refined solutions when assessing accuracy. The [modeling guide](docs/sphere.md) and [solver comparison](diagnostics/README.md#solver-convergence) describe controls and limits.
+Use `direct_sum`, `spectral` or `gauss_legendre` in `run_sphere_model`, `run_grid_model` and the shell and batch runners. Direct summation uses single precision. The spectral, Gauss–Legendre and orbital kernels use double precision. Resolution controls differ by method, so compare refined solutions when assessing accuracy. The [modeling guide](docs/sphere.md) and [solver comparison](diagnostics/README.md#solver-convergence) describe controls and limits.
 
 `direct_sum` models extended blocks and polygonal bodies. Its magnetic surface patches and gravity volume cells are represented by weighted points for numerical integration; those points are determined by the body geometry and mesh resolution.
 
-`fit_sources` uses Python optimization and the orbital Fortran kernel to fit finite-volume geometry and magnetization. `fit_equivalent_sources` calls the Fortran dipole-grid fitter. Gravity forward modeling is supported; these inversion interfaces currently target magnetic observations.
-
-Python calls and the generic shell/batch runners accept the former `direct` selector as an alias for `direct_sum`, and `gauss` as an alias for `spectral`. Source files, executable names, and individual solver launchers use the canonical names.
+`fit_sources` uses Python optimization and the orbital Fortran kernel to fit finite-volume geometry and magnetization. `fit_equivalent_sources` calls the Fortran dipole-grid fitter. Gravity forward modeling is supported but these inversion interfaces currently target magnetic observations.
 
 ## Repository layout
 
@@ -67,7 +65,7 @@ To run the numerical checks, install the validation dependencies and execute the
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MPLBACKEND=Agg /user/venvs/gravmagpy/bin/python -m unittest discover -s tests -v
 ```
 
-Gauss–Legendre option 2 retains the recent Schmidt implementation and its recorded test results. Option 3 extends the same routines to geodetic fully normalized harmonics. Select with `solver_options={"normalization": 1}`, `2`, or `3`; the default is `1`. [Normalization and migration checks](docs/normalization_migration.md) explain the preserved methods.
+With `solver="spectral"`, the default is an unnormalized spherical harmonic fit using dense regularized least squares. Use `solver_options={"normalization": 2}` for Schmidt semi-normalized harmonics or `solver_options={"normalization": 3}` for fully normalized harmonics. See [normalization conventions](docs/normalization_migration.md).
 
 The historical Schmidt [native high-degree benchmark](diagnostics/native_high_degree/README.md) completed the full validation protocol at degrees 600, 1200, 2800, 4096, 5600, 8192, and 10000. Degree 10,000 took 27.79 minutes with eight threads on an Apple M4 Max. Degree 11200 passed the transform and gravity checks but reached the 30-minute protocol limit during the magnetic check.
 
@@ -126,7 +124,7 @@ plot_fields(input_path, result['output_path'])
 
 `build_fortran` supports `orbital`, `direct_sum`, `spectral`, `gauss_legendre`, `xyz_to_brtp`, and `dipole_grid`. `run_fortran` exposes the positional interfaces. Shell runners work from `examples`; their builds resolve the canonical files directly under `fortran`. Fortran `.in` files are supported directly. See [architecture and development direction](docs/architecture.md) and the [solver guide](examples/README.md). See [advanced data workflows](data/README.md) for terrestrial and Lunar Prospector cases. The [Reiner Gamma project](Projects/moon/README.md) compares lunar magnetic models at three altitudes.
 
-Use `run_sphere_model(model, solver="gauss_legendre")` for the original volume method, or add `solver_options={"normalization": 2}` for Schmidt harmonics and `solver_options={"normalization": 3}` for fully normalized harmonics. Node orders and composite subdivisions are configurable, see the [Python modeling guide](docs/sphere.md). The [solver convergence script](diagnostics/README.md#solver-convergence) compares all five methods on matching grids at surface, orbital and far-field altitudes.
+Use `run_sphere_model(model, solver="gauss_legendre")` for volume integration. The [Python modeling guide](docs/sphere.md) describes the quadrature orders and subdivisions. The [solver convergence script](diagnostics/README.md#solver-convergence) compares all three spectral options with volume quadrature and direct summation on the same grids.
 
 ## Fit orbital measurements
 
@@ -180,4 +178,4 @@ Tests exercise the Fortran kernel against an independent point-dipole limit and 
 
 Primary author: [Dany Waller](https://danywaller.github.io), [dany.c.waller@gmail.com](mailto:dany.c.waller@gmail.com).
 
-GravMag Sphere is based on legacy `sphere` program developed by Dr. Dhahanjay Ravat, modernized and modularized during his Fall 2018 EES-395 "Special Topics: Gravity and Magnetics" course at the University of Kentucky. Modifications are documented inline and output has been validated against last known working version of `sphere`.
+GravMag Sphere is based on legacy `sphere` program developed by Dr. Dhananjay Ravat, modernized and modularized during his Fall 2018 EES-395 "Special Topics: Gravity and Magnetics" course at the University of Kentucky. Modifications are documented inline and output has been validated against last known working version of `sphere`.

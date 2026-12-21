@@ -80,17 +80,13 @@ Example:
 
 ### 2) Spectral solver (Fortran)
 
-`gravmag_sphere_gauss_legendre` now offers normalization options 1 (original volume quadrature, default), 2 (recent Schmidt normalized harmonic solver), and 3 (fully normalized harmonic solver). See the [Fortran argument reference](../fortran/README.md) and [Python examples](../docs/sphere.md#solver-controls-and-results). Existing quadrature calls are unchanged. For example, `./gravmag_sphere_gauss_legendre 1737.4 input.in "" 0 0 0 1 2` selects Schmidt with default harmonic controls; use `3` in place of `2` for fully normalized harmonics.
-
-`gravmag_sphere_spectral` restores the original unnormalized dense fit. The original controls below still apply to that method; the recent high-degree Schmidt results now belong to Gauss–Legendre option 2.
-
-`gravmag_sphere_spectral` fits spherical harmonic coefficients and evaluates XYZ fields
+`gravmag_sphere_spectral` uses unnormalized spherical harmonics with dense regularized least squares by default (option 1). Use `--normalization 2` for Schmidt semi-normalized harmonics or `--normalization 3` for fully normalized harmonics. All three methods support local edge corrections and hybrid evaluation.
 
 ```bash
 ./gravmag_sphere_spectral <radius_km> <input.in> [output_xyz.txt] \
   [lmax] [refine_factor] [ntheta_fit] [nphi_fit] [reg_lambda] [reg_power] \
   [source_nlat] [source_nlon] [source_nr] [auto_mode] [joint_strength] [edge_correction] \
-  [hybrid_mode] [hybrid_band_deg] [complex_vertex_threshold] [hybrid_transition_deg]
+  [hybrid_mode] [hybrid_band_deg] [complex_vertex_threshold] [hybrid_transition_deg] [--normalization 1|2|3]
 ```
 
 Defaults:
@@ -158,7 +154,15 @@ Typical use cases:
   lunar_examples/output/multibody_collective_xyz.txt --auto-mode 1
 ```
 
-### 3) XYZ -> spherical converter (Fortran)
+### 3) Gauss–Legendre solver (Fortran)
+
+`gravmag_sphere_gauss_legendre` integrates over the source volume. Here we use 8 radial nodes, 16 latitude nodes, 16 longitude nodes and 2 subdivisions. See the [Fortran argument reference](../fortran/README.md).
+
+```bash
+./gravmag_sphere_gauss_legendre 1737.4 lunar_examples/gravmag_sphere_1body_mag_fixedlim_inc90_dec0_base.in "" 8 16 16 2
+```
+
+### 4) XYZ -> spherical converter (Fortran)
 
 `gravmag_xyz_to_brtp` converts XYZ components to `Br Btheta Bphi`
 
@@ -177,6 +181,8 @@ Omitting an output argument uses the input-relative default. To supply later pos
 
 ## Batch shell scripts
 
+Use `direct_sum`, `spectral` or `gauss_legendre` for the solver in both Bash and Python. The batch runners default to `spectral`. Use `--normalization 1`, `2` or `3` with `spectral` only.
+
 ### Single-step wrappers
 
 1. `run_input_to_xyz.sh` (solver step)
@@ -185,7 +191,7 @@ Omitting an output argument uses the input-relative default. To supply later pos
 ./run_input_to_xyz.sh <solver> <R_sphere_km> <input.in> [xyz_output] \
   [refine_factor] [lmax] [ntheta_fit] [nphi_fit] [reg_lambda] [reg_power] \
   [source_nlat] [source_nlon] [source_nr] [auto_mode] [joint_strength] [edge_correction] \
-  [hybrid_mode] [hybrid_band_deg] [complex_vertex_threshold] [hybrid_transition_deg] \
+  [hybrid_mode] [hybrid_band_deg] [complex_vertex_threshold] [hybrid_transition_deg] [--normalization 1|2|3] \
   [--lmax N] [--reg-lambda X] [--reg-power P] [--auto-mode 0|1] [--joint-strength X] \
   [--edge-correction 0|1] [--hybrid-mode 0|1|2] [--hybrid-band-deg X] \
   [--complex-vertex-threshold N] [--hybrid-transition-deg X] [--no-local-correction]
@@ -231,14 +237,15 @@ Examples:
 Example:
 
 ```bash
-./run_all_examples_end_to_end.sh spectral 1737.4 lunar_examples "" 2 24 72 144 0.2 4.0 0 0 0
+./run_all_examples_end_to_end.sh spectral 1737.4 lunar_examples --normalization 2
 ```
 
 ### Solver-specific wrappers
 
 ```bash
+./run_gravmag_sphere_gauss_legendre.sh <R_sphere_km> <input.in> [xyz_output] [radial_order] [latitude_order] [longitude_order] [subdivisions]
 ./run_gravmag_sphere_direct_sum.sh <R_sphere_km> <input.in> [xyz_output] [refine] [source_nlat] [source_nlon] [source_nr]
-./run_gravmag_sphere_spectral.sh <R_sphere_km> <input.in> [xyz_output] [lmax] [refine] [ntheta_fit] [nphi_fit] [reg_lambda] [reg_power] [source_nlat] [source_nlon] [source_nr] [auto_mode] [joint_strength] [edge_correction] [hybrid_mode] [hybrid_band_deg] [complex_vertex_threshold] [hybrid_transition_deg] [--lmax N] [--reg-lambda X] [--reg-power P] [--auto-mode 0|1] [--joint-strength X] [--edge-correction 0|1] [--hybrid-mode 0|1|2] [--hybrid-band-deg X] [--complex-vertex-threshold N] [--hybrid-transition-deg X] [--no-local-correction]
+./run_gravmag_sphere_spectral.sh <R_sphere_km> <input.in> [xyz_output] [lmax] [refine] [ntheta_fit] [nphi_fit] [reg_lambda] [reg_power] [source_nlat] [source_nlon] [source_nr] [auto_mode] [joint_strength] [edge_correction] [hybrid_mode] [hybrid_band_deg] [complex_vertex_threshold] [hybrid_transition_deg] [--normalization 1|2|3] [--lmax N] [--reg-lambda X] [--reg-power P] [--auto-mode 0|1] [--joint-strength X] [--edge-correction 0|1] [--hybrid-mode 0|1|2] [--hybrid-band-deg X] [--complex-vertex-threshold N] [--hybrid-transition-deg X] [--no-local-correction]
 ```
 
 ## Visualization scripts

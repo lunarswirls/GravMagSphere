@@ -27,19 +27,19 @@ class sphere_tests(unittest.TestCase):
         self.assertTrue((directory / "gravmag_sphere_dipole_grid_fit.f90").is_file())
         self.assertFalse((directory / "legacy").exists())
 
-    def test_legacy_solver_selectors_preserve_collective_results(self):
+    def test_grid_solver_names_in_results_and_diagnostics(self):
         source = block([6, 7], [-60, -59], [2, 8], magnetization_a_m=[1, 0, 0])
         model = small_model([source, source])
-        for solver, alias, options in (
-                ("direct_sum", "direct", {"refine_factor": 1}),
-                ("spectral", "gauss", {"lmax": 3, "ntheta_fit": 8, "nphi_fit": 16,
-                                      "auto_mode": 0, "edge_correction": 0, "hybrid_mode": 0})):
-            with self.subTest(solver=solver, alias=alias), patch.dict(os.environ, {"GRAVMAG_DIAGNOSTICS": "1"}):
-                self.assertEqual(build_fortran(solver), build_fortran(alias))
-                expected = run_sphere_model(model, solver=solver, solver_options=options)
-                actual = run_sphere_model(model, solver=alias, solver_options=options)
-                np.testing.assert_array_equal(actual["field"], expected["field"])
-                self.assertIn(f"DIAG|{solver}|", actual["stdout"])
+        for solver, options in (
+                ("direct_sum", {"refine_factor": 1}),
+                ("spectral", {"lmax": 3, "ntheta_fit": 8, "nphi_fit": 16,
+                              "auto_mode": 0, "edge_correction": 0, "hybrid_mode": 0}),
+                ("gauss_legendre", {"radial_order": 2, "latitude_order": 4, "longitude_order": 4})):
+            with self.subTest(solver=solver), patch.dict(os.environ, {"GRAVMAG_DIAGNOSTICS": "1"}):
+                result = run_sphere_model(model, solver=solver, solver_options=options)
+                self.assertEqual(result["solver"], solver)
+                self.assertIn(f"DIAG|{solver}|", result["stdout"])
+                self.assertEqual(result["field"].shape, (3, 4, 3))
 
     def test_blocks_and_polygons_round_trip(self):
         sources = [block([6, 7], [-60, -59], [2, 8], magnetization_a_m=[1, -2, 3]),
