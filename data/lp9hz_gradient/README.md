@@ -1,6 +1,9 @@
 # Whole-mission 9 Hz LP gradient inversion at Reiner Gamma
 
-For the separate Golitsyn crater dipole inversion, see [Golitsyn](Golitsyn.md).
+The [Reiner Gamma solution](run_full.py) uses 224 Lunar Prospector wake passes.
+At 18.7 km altitude, the [field maps](replot_maps_combined.py) show a peak of
+44.8 nT over the main swirl and a secondary maximum of 20.6 nT to the northeast
+after Gaussian smoothing of each field component (σ = 3 km).
 
 This folder holds the workflow and experiments behind a regional crustal field
 model of Reiner Gamma. The model is built from the pseudocalibrated native
@@ -801,6 +804,22 @@ feed the atom model.
 | `all_passes.py` | dayside and magnetotail passes added as weighted classes (rejected) | `reiner_gamma_all_passes/` |
 | `search_drift_classes.py` | re-search of drift classes and weights for the atoms (§8.6) | `reiner_gamma_atoms_drift_search/` |
 | **`run_full.py`** | **adopted pipeline, end to end, wake only** (§8.8) | **`reiner_gamma_full/`** |
+| `plot_full_3d.py` | interactive 50 nT surface over LROC WAC imagery | `reiner_gamma_full/reiner_gamma_full_50nt_3d.html` |
+| `compare_full_3d.py` | linked LP and Wishbone views with a height difference map | `reiner_gamma_full/reiner_gamma_full_vs_wishbone_50nt_3d.html` |
+
+Run `python plot_full_3d.py` from this directory with Plotly installed, the
+all-pass `solution.npz` in place and the WAC patch cached by
+[`plot_reiner_gamma_wishbone_surface_fieldlines_3d.py`](../../examples/reiner_gamma_test/plot_reiner_gamma_wishbone_surface_fieldlines_3d.py).
+The standalone HTML shows the highest 50 nT crossing interpolated from
+1 km altitude steps between 0 and 30 km. **Smoothed** tapers the edges for
+display. **Raw** shows the interpolated heights, including near-surface
+grid artifacts. Black dots project the equivalent sources onto the map.
+
+Run `python compare_full_3d.py` with the same inputs to compare against
+the 55 equivalent dipoles derived from the Wishbone example's surface
+input cards. Both panels use the same height and color scales. The difference
+map subtracts the raw Wishbone height from the raw LP height only where
+both models cross 50 nT. The outlines show each model's full footprint.
 
 **Earlier runs kept for comparison:**
 

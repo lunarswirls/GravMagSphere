@@ -13,7 +13,7 @@ CACHE_DIR.mkdir(parents=True, exist_ok=True)
 MPL_DIR.mkdir(parents=True, exist_ok=True)
 os.environ["MPLCONFIGDIR"] = str(MPL_DIR)
 
-CASE_STEM = "reiner_gamma_table4_surface_direct"
+CASE_STEM = "reiner_gamma_wishbone_surface_direct"
 INPUT_IN = HERE / f"{CASE_STEM}.in"
 INPUT_BRTP = HERE / "output" / f"{CASE_STEM}_brtp.txt"
 OUTPUT_PNG = HERE / "figs" / f"{CASE_STEM}_topography_3d.png"
@@ -301,7 +301,7 @@ def write_static_png(
         fig.colorbar(sm, ax=ax, shrink=0.62, pad=0.06, label=f"{key} [nT]")
 
     fig.suptitle(
-        "Reiner Gamma Table 4 forward field on lunar topography\n"
+        "Reiner Gamma Wishbone forward field on lunar topography\n"
         f"{CASE_STEM}, altitude {altitude_km:.1f} km, "
         f"{src_lon_deg.size} discrete sources, topography {topo_source_label} (lmax {TOPO_LMAX})",
         fontsize=16,
@@ -410,7 +410,7 @@ def write_plotly_html(
 
     fig.update_layout(
         title=(
-            "Reiner Gamma Table 4 forward field on lunar topography<br>"
+            "Reiner Gamma Wishbone forward field on lunar topography<br>"
             f"{CASE_STEM}, altitude {altitude_km:.1f} km, "
             f"{src_lon_deg.size} discrete sources, topography {topo_source_label} (lmax {TOPO_LMAX})"
         ),
@@ -429,7 +429,7 @@ if not INPUT_IN.is_file():
 
 if not INPUT_BRTP.is_file():
     raise FileNotFoundError(
-        f"Missing BRTP output: {INPUT_BRTP}. Run run_reiner_gamma_table4_surface_direct.sh first."
+        f"Missing BRTP output: {INPUT_BRTP}. Run run_reiner_gamma_wishbone_surface_direct.sh first."
     )
 
 grid_meta = parse_first_grid_meta(INPUT_IN)

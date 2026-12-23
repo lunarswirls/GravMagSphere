@@ -10,10 +10,7 @@ from scipy.interpolate import RegularGridInterpolator
 
 HERE = Path(__file__).resolve().parent
 CACHE_DIR = HERE / ".plot_cache"
-CACHE_DIR.mkdir(parents=True, exist_ok=True)
-os.environ["MPLCONFIGDIR"] = str(CACHE_DIR / "matplotlib")
-
-CASE_STEM = "reiner_gamma_table4_surface_direct"
+CASE_STEM = "reiner_gamma_wishbone_surface_direct"
 INPUT_IN = HERE / f"{CASE_STEM}.in"
 INPUT_BRTP = HERE / "output" / f"{CASE_STEM}_brtp.txt"
 TOPO_CACHE_NPZ = HERE / "output" / f"{CASE_STEM}_topography_patch.npz"
@@ -712,167 +709,175 @@ def trace_field_lines(
     return field_lines
 
 
-if not INPUT_IN.is_file():
-    raise FileNotFoundError(f"Missing input file: {INPUT_IN}")
+def main():
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    os.environ["MPLCONFIGDIR"] = str(CACHE_DIR / "matplotlib")
 
-if not INPUT_BRTP.is_file():
-    raise FileNotFoundError(
-        f"Missing BRTP output: {INPUT_BRTP}. Run run_reiner_gamma_table4_surface_direct.sh first."
+    if not INPUT_IN.is_file():
+        raise FileNotFoundError(f"Missing input file: {INPUT_IN}")
+
+    if not INPUT_BRTP.is_file():
+        raise FileNotFoundError(
+            f"Missing BRTP output: {INPUT_BRTP}. Run run_reiner_gamma_wishbone_surface_direct.sh first."
+        )
+
+    try:
+        import plotly.graph_objects as go
+    except Exception as exc:  # pragma: no cover - environment-specific dependency
+        raise RuntimeError(
+            "plotly is required. Run this script with /Users/danywaller/code/venvs/gravmagpy/bin/python."
+        ) from exc
+
+    bodies = parse_body_models(INPUT_IN)
+
+    plot_lon_deg = np.arange(PLOT_LON_MIN_DEG, PLOT_LON_MAX_DEG + 0.5 * PLOT_STEP_DEG, PLOT_STEP_DEG)
+    plot_lat_deg = np.arange(PLOT_LAT_MIN_DEG, PLOT_LAT_MAX_DEG + 0.5 * PLOT_STEP_DEG, PLOT_STEP_DEG)
+    lon_grid_deg, lat_grid_deg = np.meshgrid(plot_lon_deg, plot_lat_deg)
+    wac_norm, wac_mode = load_wac_patch(lat_grid_deg, lon_grid_deg)
+
+    source_xyz_m = np.array([[b["center_x_m"], b["center_y_m"], b["center_z_m"]] for b in bodies], dtype=float)
+    source_moment_am2 = np.array([[b["mx_am2"], b["my_am2"], b["mz_am2"]] for b in bodies], dtype=float)
+
+    altitude_levels_km = np.asarray(ALTITUDE_LEVELS_KM, dtype=float)
+    btot_volume_nt = np.empty((altitude_levels_km.size, lat_grid_deg.shape[0], lon_grid_deg.shape[1]), dtype=float)
+    for ia, altitude_km in enumerate(altitude_levels_km):
+        radius_slice_km = MOON_MEAN_RADIUS_KM + altitude_km + np.zeros_like(lat_grid_deg)
+        btot_volume_nt[ia] = compute_btot_slice_nt(
+            lat_grid_deg,
+            lon_grid_deg,
+            radius_slice_km,
+            source_xyz_m,
+            source_moment_am2,
+        )
+    iso_altitude_km = altitude_for_btot_target_km(btot_volume_nt, altitude_levels_km, ISO_BTOT_NT)
+    if not np.any(np.isfinite(iso_altitude_km)):
+        raise RuntimeError(
+            f"No Btot={ISO_BTOT_NT:.0f} nT crossing found between "
+            f"{altitude_levels_km[0]:.1f} and {altitude_levels_km[-1]:.1f} km."
+        )
+    iso_altitude_smooth_km, iso_keep_mask = smooth_iso_altitude_km(iso_altitude_km)
+    iso_absolute_km = iso_altitude_smooth_km
+    iso_color = np.where(np.isfinite(iso_altitude_smooth_km), iso_altitude_smooth_km, np.nan)
+    if not np.any(np.isfinite(iso_altitude_smooth_km)):
+        raise RuntimeError("Smoothed iso-surface became empty after component cleanup.")
+    iso_cmin = float(np.nanmin(iso_color))
+    iso_cmax = float(np.nanmax(iso_color))
+    if iso_cmax <= iso_cmin:
+        iso_cmax = iso_cmin + 1.0e-6
+
+    src_lon_deg, src_lat_deg, src_radius_m = xyz_to_lonlatr_m(source_xyz_m)
+    src_z_km = src_radius_m / 1000.0 - MOON_MEAN_RADIUS_KM
+    plane_z_km = np.zeros_like(lat_grid_deg)
+
+    fig = go.Figure()
+    fig.add_trace(
+        go.Surface(
+            x=lon_grid_deg[::SURFACE_DECIMATE, ::SURFACE_DECIMATE],
+            y=lat_grid_deg[::SURFACE_DECIMATE, ::SURFACE_DECIMATE],
+            z=plane_z_km[::SURFACE_DECIMATE, ::SURFACE_DECIMATE],
+            surfacecolor=wac_norm[::SURFACE_DECIMATE, ::SURFACE_DECIMATE],
+            colorscale=[[0.0, "rgb(0,0,0)"], [1.0, "rgb(255,255,255)"]],
+            cmin=0.0,
+            cmax=1.0,
+            opacity=SURFACE_OPACITY,
+            showscale=False,
+            hovertemplate=(
+                "Longitude %{x:.3f}°<br>"
+                "Latitude %{y:.3f}°<br>"
+                "Altitude %{z:.2f} km<br>"
+                "WAC plane<extra></extra>"
+            ),
+            lighting=dict(ambient=0.92, diffuse=0.65, roughness=0.95, specular=0.05),
+            lightposition=dict(x=150, y=250, z=500),
+            name="WAC plane",
+        )
+    )
+    fig.add_trace(
+        go.Surface(
+            x=lon_grid_deg,
+            y=lat_grid_deg,
+            z=iso_absolute_km,
+            surfacecolor=iso_color,
+            colorscale="Turbo",
+            cmin=iso_cmin,
+            cmax=iso_cmax,
+            opacity=ISO_SURFACE_OPACITY,
+            showscale=True,
+            colorbar=dict(title=f"Altitude of {ISO_BTOT_NT:.0f} nT [km]", len=0.65),
+            hovertemplate=(
+                "Longitude %{x:.3f}°<br>"
+                "Latitude %{y:.3f}°<br>"
+                "Altitude %{z:.2f} km<br>"
+                f"Btot = {ISO_BTOT_NT:.0f} nT<extra></extra>"
+            ),
+            name=f"{ISO_BTOT_NT:.0f} nT surface",
+        )
     )
 
-try:
-    import plotly.graph_objects as go
-except Exception as exc:  # pragma: no cover - environment-specific dependency
-    raise RuntimeError(
-        "plotly is required. Run this script with /Users/danywaller/code/venvs/gravmagpy/bin/python."
-    ) from exc
-
-bodies = parse_body_models(INPUT_IN)
-
-plot_lon_deg = np.arange(PLOT_LON_MIN_DEG, PLOT_LON_MAX_DEG + 0.5 * PLOT_STEP_DEG, PLOT_STEP_DEG)
-plot_lat_deg = np.arange(PLOT_LAT_MIN_DEG, PLOT_LAT_MAX_DEG + 0.5 * PLOT_STEP_DEG, PLOT_STEP_DEG)
-lon_grid_deg, lat_grid_deg = np.meshgrid(plot_lon_deg, plot_lat_deg)
-wac_norm, wac_mode = load_wac_patch(lat_grid_deg, lon_grid_deg)
-
-source_xyz_m = np.array([[b["center_x_m"], b["center_y_m"], b["center_z_m"]] for b in bodies], dtype=float)
-source_moment_am2 = np.array([[b["mx_am2"], b["my_am2"], b["mz_am2"]] for b in bodies], dtype=float)
-
-altitude_levels_km = np.asarray(ALTITUDE_LEVELS_KM, dtype=float)
-btot_volume_nt = np.empty((altitude_levels_km.size, lat_grid_deg.shape[0], lon_grid_deg.shape[1]), dtype=float)
-for ia, altitude_km in enumerate(altitude_levels_km):
-    radius_slice_km = MOON_MEAN_RADIUS_KM + altitude_km + np.zeros_like(lat_grid_deg)
-    btot_volume_nt[ia] = compute_btot_slice_nt(
-        lat_grid_deg,
-        lon_grid_deg,
-        radius_slice_km,
-        source_xyz_m,
-        source_moment_am2,
+    fig.add_trace(
+        go.Scatter3d(
+            x=src_lon_deg,
+            y=src_lat_deg,
+            z=np.zeros_like(src_z_km),
+            mode="markers",
+            marker=dict(size=SOURCE_MARKER_SIZE, color="black"),
+            name="Source centers",
+            hovertemplate="Source center projected to altitude 0 plane<extra></extra>",
+        )
     )
-iso_altitude_km = altitude_for_btot_target_km(btot_volume_nt, altitude_levels_km, ISO_BTOT_NT)
-if not np.any(np.isfinite(iso_altitude_km)):
-    raise RuntimeError(
-        f"No Btot={ISO_BTOT_NT:.0f} nT crossing found between "
-        f"{altitude_levels_km[0]:.1f} and {altitude_levels_km[-1]:.1f} km."
-    )
-iso_altitude_smooth_km, iso_keep_mask = smooth_iso_altitude_km(iso_altitude_km)
-iso_absolute_km = iso_altitude_smooth_km
-iso_color = np.where(np.isfinite(iso_altitude_smooth_km), iso_altitude_smooth_km, np.nan)
-if not np.any(np.isfinite(iso_altitude_smooth_km)):
-    raise RuntimeError("Smoothed iso-surface became empty after component cleanup.")
-iso_cmin = float(np.nanmin(iso_color))
-iso_cmax = float(np.nanmax(iso_color))
-if iso_cmax <= iso_cmin:
-    iso_cmax = iso_cmin + 1.0e-6
 
-src_lon_deg, src_lat_deg, src_radius_m = xyz_to_lonlatr_m(source_xyz_m)
-src_z_km = src_radius_m / 1000.0 - MOON_MEAN_RADIUS_KM
-plane_z_km = np.zeros_like(lat_grid_deg)
+    z_min = 0.0
+    z_max = float(np.nanmax(np.where(np.isfinite(iso_absolute_km), iso_absolute_km, 0.0)))
 
-fig = go.Figure()
-fig.add_trace(
-    go.Surface(
-        x=lon_grid_deg[::SURFACE_DECIMATE, ::SURFACE_DECIMATE],
-        y=lat_grid_deg[::SURFACE_DECIMATE, ::SURFACE_DECIMATE],
-        z=plane_z_km[::SURFACE_DECIMATE, ::SURFACE_DECIMATE],
-        surfacecolor=wac_norm[::SURFACE_DECIMATE, ::SURFACE_DECIMATE],
-        colorscale=[[0.0, "rgb(0,0,0)"], [1.0, "rgb(255,255,255)"]],
-        cmin=0.0,
-        cmax=1.0,
-        opacity=SURFACE_OPACITY,
-        showscale=False,
-        hovertemplate=(
-            "Longitude %{x:.3f}°<br>"
-            "Latitude %{y:.3f}°<br>"
-            "Altitude %{z:.2f} km<br>"
-            "WAC plane<extra></extra>"
+    fig.update_layout(
+        title="Reiner Gamma equivalent source magnetic field",
+        width=PLOTLY_WIDTH_PX,
+        height=PLOTLY_HEIGHT_PX,
+        margin=dict(l=0, r=0, b=0, t=45),
+        legend=dict(x=0.02, y=0.98),
+        scene=dict(
+            xaxis=dict(
+                title="Longitude [°]",
+                showgrid=False,
+                zeroline=False,
+                showbackground=True,
+                backgroundcolor="rgba(255,255,255,0.04)",
+                showspikes=False,
+            ),
+            yaxis=dict(
+                title="Latitude [°]",
+                showgrid=False,
+                zeroline=False,
+                showbackground=True,
+                backgroundcolor="rgba(255,255,255,0.04)",
+                showspikes=False,
+            ),
+            zaxis=dict(
+                title="Altitude [km]",
+                range=[z_min, z_max],
+                showgrid=True,
+                zeroline=False,
+                showbackground=False,
+                gridcolor="rgba(60,60,60,0.55)",
+                gridwidth=2,
+                showspikes=False,
+            ),
+            aspectmode="cube",
+            camera=dict(eye=dict(x=1.55, y=-1.45, z=0.95)),
         ),
-        lighting=dict(ambient=0.92, diffuse=0.65, roughness=0.95, specular=0.05),
-        lightposition=dict(x=150, y=250, z=500),
-        name="WAC plane",
     )
-)
-fig.add_trace(
-    go.Surface(
-        x=lon_grid_deg,
-        y=lat_grid_deg,
-        z=iso_absolute_km,
-        surfacecolor=iso_color,
-        colorscale="Turbo",
-        cmin=iso_cmin,
-        cmax=iso_cmax,
-        opacity=ISO_SURFACE_OPACITY,
-        showscale=True,
-        colorbar=dict(title=f"Altitude of {ISO_BTOT_NT:.0f} nT [km]", len=0.65),
-        hovertemplate=(
-            "Longitude %{x:.3f}°<br>"
-            "Latitude %{y:.3f}°<br>"
-            "Altitude %{z:.2f} km<br>"
-            f"Btot = {ISO_BTOT_NT:.0f} nT<extra></extra>"
-        ),
-        name=f"{ISO_BTOT_NT:.0f} nT surface",
-    )
-)
+    OUTPUT_HTML.parent.mkdir(parents=True, exist_ok=True)
+    fig.write_html(str(OUTPUT_HTML), include_plotlyjs=True)
 
-fig.add_trace(
-    go.Scatter3d(
-        x=src_lon_deg,
-        y=src_lat_deg,
-        z=np.zeros_like(src_z_km),
-        mode="markers",
-        marker=dict(size=SOURCE_MARKER_SIZE, color="black"),
-        name="Source centers",
-        hovertemplate="Source center projected to altitude 0 plane<extra></extra>",
-    )
-)
+    print(f"Input IN: {INPUT_IN}")
+    print(f"Input BRTP: {INPUT_BRTP}")
+    print(f"Wrote {ISO_BTOT_NT:.0f} nT surface HTML: {OUTPUT_HTML}")
+    print("Surface mode: WAC plane at altitude 0 km")
+    print(f"WAC mode: {wac_mode}")
+    print(f"Isosurface target [nT]: {ISO_BTOT_NT}")
+    print(f"Altitude levels [km]: {ALTITUDE_LEVELS_KM[0]} .. {ALTITUDE_LEVELS_KM[-1]} step {ALTITUDE_LEVELS_KM[1]-ALTITUDE_LEVELS_KM[0]}")
+    print(f"Finite {ISO_BTOT_NT:.0f} nT cells: {int(np.isfinite(iso_altitude_km).sum())}")
 
-z_min = 0.0
-z_max = float(np.nanmax(np.where(np.isfinite(iso_absolute_km), iso_absolute_km, 0.0)))
 
-fig.update_layout(
-    title="Reiner Gamma equivalent source magnetic field",
-    width=PLOTLY_WIDTH_PX,
-    height=PLOTLY_HEIGHT_PX,
-    margin=dict(l=0, r=0, b=0, t=45),
-    legend=dict(x=0.02, y=0.98),
-    scene=dict(
-        xaxis=dict(
-            title="Longitude [°]",
-            showgrid=False,
-            zeroline=False,
-            showbackground=True,
-            backgroundcolor="rgba(255,255,255,0.04)",
-            showspikes=False,
-        ),
-        yaxis=dict(
-            title="Latitude [°]",
-            showgrid=False,
-            zeroline=False,
-            showbackground=True,
-            backgroundcolor="rgba(255,255,255,0.04)",
-            showspikes=False,
-        ),
-        zaxis=dict(
-            title="Altitude [km]",
-            range=[z_min, z_max],
-            showgrid=True,
-            zeroline=False,
-            showbackground=False,
-            gridcolor="rgba(60,60,60,0.55)",
-            gridwidth=2,
-            showspikes=False,
-        ),
-        aspectmode="cube",
-        camera=dict(eye=dict(x=1.55, y=-1.45, z=0.95)),
-    ),
-)
-OUTPUT_HTML.parent.mkdir(parents=True, exist_ok=True)
-fig.write_html(str(OUTPUT_HTML), include_plotlyjs=True)
-
-print(f"Input IN: {INPUT_IN}")
-print(f"Input BRTP: {INPUT_BRTP}")
-print(f"Wrote {ISO_BTOT_NT:.0f} nT surface HTML: {OUTPUT_HTML}")
-print("Surface mode: WAC plane at altitude 0 km")
-print(f"WAC mode: {wac_mode}")
-print(f"Isosurface target [nT]: {ISO_BTOT_NT}")
-print(f"Altitude levels [km]: {ALTITUDE_LEVELS_KM[0]} .. {ALTITUDE_LEVELS_KM[-1]} step {ALTITUDE_LEVELS_KM[1]-ALTITUDE_LEVELS_KM[0]}")
-print(f"Finite {ISO_BTOT_NT:.0f} nT cells: {int(np.isfinite(iso_altitude_km).sum())}")
+if __name__ == "__main__":
+    main()

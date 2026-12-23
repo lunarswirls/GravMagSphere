@@ -21,7 +21,7 @@ HERE = Path(__file__).resolve().parent
 #   magnetic moment = 1.82e11 Am2
 #   local inclination = +2 deg
 #   local declination = -8 deg
-TABLE4_ROWS = [
+WISHBONE_ROWS = [
     (7.649, 301.460),
     (7.673, 301.418),
     (7.693, 301.371),
@@ -82,7 +82,7 @@ TABLE4_ROWS = [
 TABLE_HEADER = ["Latitude", "Longitude", "Depth", "Magnetic Moment", "Inclination", "Declination"]
 TABLE_UNITS = ["deg N", "deg E", "km", "Am2", "deg", "deg"]
 
-# Hardcoded run configuration for the Reiner Gamma Table 4 direct_sum-solver case.
+# Hardcoded run configuration for the Reiner Gamma Wishbone direct_sum-solver case.
 RSPHERE_KM = 1737.4
 ELVO_KM = 18.0
 SURFACE_ELVO_KM = 0.0
@@ -332,7 +332,7 @@ def write_input_file(
     with path.open("w") as f:
         for row in rows:
             title = (
-                f"Reiner Gamma Table 4 row {row.row_id} "
+                f"Reiner Gamma Wishbone row {row.row_id} "
                 f"(lat={row.latitude_deg_n:.3f}, lonE={row.longitude_deg_e:.3f}, "
                 f"depth={row.depth_km:.2f} km)"
             )
@@ -383,7 +383,7 @@ def write_polygon_input_file(
     npts = len(rows) + 1
 
     with path.open("w") as f:
-        f.write("Reiner Gamma Table 4 connected polygon approximation\n")
+        f.write("Reiner Gamma Wishbone connected polygon approximation\n")
         f.write(
             f"{grid_meta['lat_min_deg']:.6f}  {grid_meta['lon_min_wrapped_deg']:.6f}  "
             f"{obs_spacing_deg:.6f}  {obs_spacing_deg:.6f}  {elvo_km:.3f}  "
@@ -499,7 +499,7 @@ def make_field_plot(path: Path, fields: dict[str, np.ndarray], subtitle: str) ->
         ax.set_ylabel("Latitude [deg]")
         fig.colorbar(im, ax=ax, shrink=0.9, label="nT")
 
-    fig.suptitle(f"Reiner Gamma Table 4 direct_sum-solver approximation\n{subtitle}")
+    fig.suptitle(f"Reiner Gamma Wishbone direct_sum-solver approximation\n{subtitle}")
     fig.savefig(path, dpi=220)
     plt.close(fig)
 
@@ -513,7 +513,7 @@ def make_source_plot(path: Path, rows: list[DipoleRow], box_width_deg: float, in
     fig, ax = plt.subplots(figsize=(8, 6), constrained_layout=True)
     sc = ax.scatter(lon, lat, c=mag, cmap="magma", s=70, edgecolor="black", linewidth=0.3)
     ax.set_title(
-        "Reiner Gamma Table 4 source centers\n"
+        "Reiner Gamma Wishbone source centers\n"
         f"finite-box direct_sum approximation ({box_width_deg:.4f} deg x {box_width_deg:.4f} deg x 1.0 km)"
     )
     ax.set_xlabel("Longitude [deg]")
@@ -582,7 +582,7 @@ def make_btot_comparison_plot(
     axes[2].set_ylabel("Latitude [deg]")
     fig.colorbar(im2, ax=axes[2], shrink=0.9, label="nT")
 
-    fig.suptitle("Reiner Gamma Table 4 comparison: connected polygon vs discrete sources")
+    fig.suptitle("Reiner Gamma Wishbone comparison: connected polygon vs discrete sources")
     fig.savefig(path, dpi=220)
     plt.close(fig)
 
@@ -590,9 +590,9 @@ def make_btot_comparison_plot(
 HERE.mkdir(parents=True, exist_ok=True)
 (HERE / ".mplconfig").mkdir(exist_ok=True)
 
-box_width_deg = 0.35 * median_nearest_neighbor_deg(TABLE4_ROWS)
-mean_lat_deg = float(np.mean([lat for lat, _ in TABLE4_ROWS]))
-mean_lon_wrapped_deg = float(np.mean([wrap180(lon_e) for _, lon_e in TABLE4_ROWS]))
+box_width_deg = 0.35 * median_nearest_neighbor_deg(WISHBONE_ROWS)
+mean_lat_deg = float(np.mean([lat for lat, _ in WISHBONE_ROWS]))
+mean_lon_wrapped_deg = float(np.mean([wrap180(lon_e) for _, lon_e in WISHBONE_ROWS]))
 uniform_inc_global_deg, uniform_dec_global_deg = local_geophysical_to_global_angles(
     mean_lat_deg,
     mean_lon_wrapped_deg,
@@ -608,7 +608,7 @@ ref_volume_m3 = source_volume_m3(
 )
 uniform_magnetization_apm = MAGNETIC_MOMENT_AM2 / ref_volume_m3
 rows = build_rows(
-    TABLE4_ROWS,
+    WISHBONE_ROWS,
     rsphere_km=RSPHERE_KM,
     box_width_deg=box_width_deg,
     thickness_km=THICKNESS_KM,
@@ -621,13 +621,13 @@ rows = build_rows(
     magnetization_apm_uniform=uniform_magnetization_apm,
 )
 
-rows_csv = HERE / "reiner_gamma_table4_rows.csv"
-input_path = HERE / "reiner_gamma_table4_direct.in"
-surface_input_path = HERE / "reiner_gamma_table4_surface_direct.in"
-xyz_path = HERE / "output" / "reiner_gamma_table4_direct_xyz.txt"
-brtp_path = HERE / "output" / "reiner_gamma_table4_direct_brtp.txt"
-field_plot = HERE / "figs" / "reiner_gamma_table4_direct_brtp_2x2.png"
-source_plot = HERE / "figs" / "reiner_gamma_table4_source_layout.png"
+rows_csv = HERE / "reiner_gamma_wishbone_rows.csv"
+input_path = HERE / "reiner_gamma_wishbone_direct.in"
+surface_input_path = HERE / "reiner_gamma_wishbone_surface_direct.in"
+xyz_path = HERE / "output" / "reiner_gamma_wishbone_direct_xyz.txt"
+brtp_path = HERE / "output" / "reiner_gamma_wishbone_direct_brtp.txt"
+field_plot = HERE / "figs" / "reiner_gamma_wishbone_direct_brtp_2x2.png"
+source_plot = HERE / "figs" / "reiner_gamma_wishbone_source_layout.png"
 xyz_path.parent.mkdir(parents=True, exist_ok=True)
 field_plot.parent.mkdir(parents=True, exist_ok=True)
 
@@ -678,7 +678,7 @@ run([str(ROOT / "gravmag_xyz_to_brtp"), str(xyz_path), str(brtp_path)], cwd=ROOT
 
 fields = load_brtp_sum(brtp_path)
 subtitle = (
-    f"55 Table-4 dipoles approximated as {box_width_deg:.4f} deg square x "
+    f"55 Wishbone dipoles approximated as {box_width_deg:.4f} deg square x "
     f"{THICKNESS_KM:.1f} km boxes, altitude {ELVO_KM:.1f} km, "
     f"window {LAT_MIN_DEG:.1f}-{LAT_MAX_DEG:.1f} N / "
     f"{LON_MIN_E_DEG:.1f}-{LON_MAX_E_DEG:.1f} E"

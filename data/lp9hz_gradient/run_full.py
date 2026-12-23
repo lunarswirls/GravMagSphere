@@ -95,22 +95,32 @@ def plot(output, maps, history, metrics, atoms, *, overlay=None, map_title=None)
     axes[1].legend(fontsize=7)
     fig.savefig(output / "search_and_altitude.png", dpi=140)
     plt.close(fig)
-    if atoms is None:
-        return
+    if atoms is not None:
+        plot_phase_space_energy(output, lon, lat, atoms, overlay=overlay, map_title=map_title)
+
+
+def plot_phase_space_energy(output, lon, lat, atoms, *, overlay=None, map_title=None):
+    import matplotlib.pyplot as plt
+
     energy = atoms.assign(energy=atoms.coefficient**2)
     scales = sorted(energy.wavelength_km.unique(), reverse=True)
-    fig, axes = plt.subplots(1, len(scales), figsize=(4.3 * len(scales), 4.2), constrained_layout=True)
+    fig, axes = plt.subplots(1, len(scales), figsize=(5 * len(scales), 4.2), constrained_layout=True)
     for ax, wavelength in zip(np.atleast_1d(axes), scales):
-        cell = energy[energy.wavelength_km == wavelength].groupby(["lon_deg", "lat_deg"], as_index=False)["energy"].sum()
+        band = energy[energy.wavelength_km == wavelength]
+        spacing = np.median(np.diff(np.unique(band.east_km)))
+        cell = band.groupby(["lon_deg", "lat_deg"], as_index=False)["energy"].sum()
         sc = ax.scatter(np.where(cell.lon_deg < lon[0] - 1, cell.lon_deg + 360, cell.lon_deg), cell.lat_deg,
                         c=np.sqrt(cell.energy), s=12 + 4000 / wavelength, cmap="magma_r", marker="s")
-        ax.set_title(f"{wavelength:g} km atoms: sqrt(energy)")
+        ax.set_title(f"{spacing:g} km spacing · λ = {wavelength:g} km")
+        ax.set_xlabel("Longitude (°E)")
+        ax.set_ylabel("Latitude (°N)")
         ax.set_xlim(lon[0], lon[-1])
         ax.set_ylim(lat[0], lat[-1])
         ax.set_aspect("equal")
         if overlay is not None:
             overlay(ax)
-        fig.colorbar(sc, ax=ax)
+        cax = ax.inset_axes([1.04, 0, 0.05, 1])
+        fig.colorbar(sc, cax=cax, label=r"$\sqrt{\mathrm{energy}}$")
     if map_title:
         fig.suptitle(map_title)
     fig.savefig(output / "phase_space_energy.png", dpi=140)

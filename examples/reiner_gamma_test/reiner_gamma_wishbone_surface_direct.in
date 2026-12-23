@@ -1,4 +1,4 @@
-Reiner Gamma Table 4 row 1 (lat=7.649, lonE=301.460, depth=5.00 km)
+Reiner Gamma Wishbone row 1 (lat=7.649, lonE=301.460, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -6,7 +6,7 @@ Reiner Gamma Table 4 row 1 (lat=7.649, lonE=301.460, depth=5.00 km)
 0 1 1 0.0 0.0
 7.658780  7.639220  -58.530220  -58.549780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 2 (lat=7.673, lonE=301.418, depth=5.00 km)
+Reiner Gamma Wishbone row 2 (lat=7.673, lonE=301.418, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -14,7 +14,7 @@ Reiner Gamma Table 4 row 2 (lat=7.673, lonE=301.418, depth=5.00 km)
 0 1 1 0.0 0.0
 7.682780  7.663220  -58.572220  -58.591780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 3 (lat=7.693, lonE=301.371, depth=5.00 km)
+Reiner Gamma Wishbone row 3 (lat=7.693, lonE=301.371, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -22,7 +22,7 @@ Reiner Gamma Table 4 row 3 (lat=7.693, lonE=301.371, depth=5.00 km)
 0 1 1 0.0 0.0
 7.702780  7.683220  -58.619220  -58.638780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 4 (lat=7.710, lonE=301.320, depth=5.00 km)
+Reiner Gamma Wishbone row 4 (lat=7.710, lonE=301.320, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -30,7 +30,7 @@ Reiner Gamma Table 4 row 4 (lat=7.710, lonE=301.320, depth=5.00 km)
 0 1 1 0.0 0.0
 7.719780  7.700220  -58.670220  -58.689780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 5 (lat=7.723, lonE=301.264, depth=5.00 km)
+Reiner Gamma Wishbone row 5 (lat=7.723, lonE=301.264, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -38,7 +38,7 @@ Reiner Gamma Table 4 row 5 (lat=7.723, lonE=301.264, depth=5.00 km)
 0 1 1 0.0 0.0
 7.732780  7.713220  -58.726220  -58.745780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 6 (lat=7.731, lonE=301.205, depth=5.00 km)
+Reiner Gamma Wishbone row 6 (lat=7.731, lonE=301.205, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -46,7 +46,7 @@ Reiner Gamma Table 4 row 6 (lat=7.731, lonE=301.205, depth=5.00 km)
 0 1 1 0.0 0.0
 7.740780  7.721220  -58.785220  -58.804780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 7 (lat=7.735, lonE=301.144, depth=5.00 km)
+Reiner Gamma Wishbone row 7 (lat=7.735, lonE=301.144, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -54,7 +54,7 @@ Reiner Gamma Table 4 row 7 (lat=7.735, lonE=301.144, depth=5.00 km)
 0 1 1 0.0 0.0
 7.744780  7.725220  -58.846220  -58.865780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 8 (lat=7.735, lonE=301.080, depth=5.00 km)
+Reiner Gamma Wishbone row 8 (lat=7.735, lonE=301.080, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -62,7 +62,7 @@ Reiner Gamma Table 4 row 8 (lat=7.735, lonE=301.080, depth=5.00 km)
 0 1 1 0.0 0.0
 7.744780  7.725220  -58.910220  -58.929780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 9 (lat=7.731, lonE=301.015, depth=5.00 km)
+Reiner Gamma Wishbone row 9 (lat=7.731, lonE=301.015, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -70,7 +70,7 @@ Reiner Gamma Table 4 row 9 (lat=7.731, lonE=301.015, depth=5.00 km)
 0 1 1 0.0 0.0
 7.740780  7.721220  -58.975220  -58.994780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 10 (lat=7.723, lonE=300.950, depth=5.00 km)
+Reiner Gamma Wishbone row 10 (lat=7.723, lonE=300.950, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -78,7 +78,7 @@ Reiner Gamma Table 4 row 10 (lat=7.723, lonE=300.950, depth=5.00 km)
 0 1 1 0.0 0.0
 7.732780  7.713220  -59.040220  -59.059780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 11 (lat=7.710, lonE=300.885, depth=5.00 km)
+Reiner Gamma Wishbone row 11 (lat=7.710, lonE=300.885, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -86,7 +86,7 @@ Reiner Gamma Table 4 row 11 (lat=7.710, lonE=300.885, depth=5.00 km)
 0 1 1 0.0 0.0
 7.719780  7.700220  -59.105220  -59.124780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 12 (lat=7.693, lonE=300.821, depth=5.00 km)
+Reiner Gamma Wishbone row 12 (lat=7.693, lonE=300.821, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -94,7 +94,7 @@ Reiner Gamma Table 4 row 12 (lat=7.693, lonE=300.821, depth=5.00 km)
 0 1 1 0.0 0.0
 7.702780  7.683220  -59.169220  -59.188780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 13 (lat=7.673, lonE=300.759, depth=5.00 km)
+Reiner Gamma Wishbone row 13 (lat=7.673, lonE=300.759, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -102,7 +102,7 @@ Reiner Gamma Table 4 row 13 (lat=7.673, lonE=300.759, depth=5.00 km)
 0 1 1 0.0 0.0
 7.682780  7.663220  -59.231220  -59.250780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 14 (lat=7.649, lonE=300.700, depth=5.00 km)
+Reiner Gamma Wishbone row 14 (lat=7.649, lonE=300.700, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -110,7 +110,7 @@ Reiner Gamma Table 4 row 14 (lat=7.649, lonE=300.700, depth=5.00 km)
 0 1 1 0.0 0.0
 7.658780  7.639220  -59.290220  -59.309780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 15 (lat=7.622, lonE=300.645, depth=5.00 km)
+Reiner Gamma Wishbone row 15 (lat=7.622, lonE=300.645, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -118,7 +118,7 @@ Reiner Gamma Table 4 row 15 (lat=7.622, lonE=300.645, depth=5.00 km)
 0 1 1 0.0 0.0
 7.631780  7.612220  -59.345220  -59.364780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 16 (lat=7.592, lonE=300.593, depth=5.00 km)
+Reiner Gamma Wishbone row 16 (lat=7.592, lonE=300.593, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -126,7 +126,7 @@ Reiner Gamma Table 4 row 16 (lat=7.592, lonE=300.593, depth=5.00 km)
 0 1 1 0.0 0.0
 7.601780  7.582220  -59.397220  -59.416780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 17 (lat=7.559, lonE=300.546, depth=5.00 km)
+Reiner Gamma Wishbone row 17 (lat=7.559, lonE=300.546, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -134,7 +134,7 @@ Reiner Gamma Table 4 row 17 (lat=7.559, lonE=300.546, depth=5.00 km)
 0 1 1 0.0 0.0
 7.568780  7.549220  -59.444220  -59.463780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 18 (lat=7.525, lonE=300.505, depth=5.00 km)
+Reiner Gamma Wishbone row 18 (lat=7.525, lonE=300.505, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -142,7 +142,7 @@ Reiner Gamma Table 4 row 18 (lat=7.525, lonE=300.505, depth=5.00 km)
 0 1 1 0.0 0.0
 7.534780  7.515220  -59.485220  -59.504780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 19 (lat=7.488, lonE=300.469, depth=5.00 km)
+Reiner Gamma Wishbone row 19 (lat=7.488, lonE=300.469, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -150,7 +150,7 @@ Reiner Gamma Table 4 row 19 (lat=7.488, lonE=300.469, depth=5.00 km)
 0 1 1 0.0 0.0
 7.497780  7.478220  -59.521220  -59.540780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 20 (lat=7.451, lonE=300.439, depth=5.00 km)
+Reiner Gamma Wishbone row 20 (lat=7.451, lonE=300.439, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -158,7 +158,7 @@ Reiner Gamma Table 4 row 20 (lat=7.451, lonE=300.439, depth=5.00 km)
 0 1 1 0.0 0.0
 7.460780  7.441220  -59.551220  -59.570780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 21 (lat=7.315, lonE=301.525, depth=5.00 km)
+Reiner Gamma Wishbone row 21 (lat=7.315, lonE=301.525, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -166,7 +166,7 @@ Reiner Gamma Table 4 row 21 (lat=7.315, lonE=301.525, depth=5.00 km)
 0 1 1 0.0 0.0
 7.324780  7.305220  -58.465220  -58.484780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 22 (lat=7.278, lonE=301.495, depth=5.00 km)
+Reiner Gamma Wishbone row 22 (lat=7.278, lonE=301.495, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -174,7 +174,7 @@ Reiner Gamma Table 4 row 22 (lat=7.278, lonE=301.495, depth=5.00 km)
 0 1 1 0.0 0.0
 7.287780  7.268220  -58.495220  -58.514780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 23 (lat=7.241, lonE=301.459, depth=5.00 km)
+Reiner Gamma Wishbone row 23 (lat=7.241, lonE=301.459, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -182,7 +182,7 @@ Reiner Gamma Table 4 row 23 (lat=7.241, lonE=301.459, depth=5.00 km)
 0 1 1 0.0 0.0
 7.250780  7.231220  -58.531220  -58.550780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 24 (lat=7.207, lonE=301.418, depth=5.00 km)
+Reiner Gamma Wishbone row 24 (lat=7.207, lonE=301.418, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -190,7 +190,7 @@ Reiner Gamma Table 4 row 24 (lat=7.207, lonE=301.418, depth=5.00 km)
 0 1 1 0.0 0.0
 7.216780  7.197220  -58.572220  -58.591780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 25 (lat=7.174, lonE=301.371, depth=5.00 km)
+Reiner Gamma Wishbone row 25 (lat=7.174, lonE=301.371, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -198,7 +198,7 @@ Reiner Gamma Table 4 row 25 (lat=7.174, lonE=301.371, depth=5.00 km)
 0 1 1 0.0 0.0
 7.183780  7.164220  -58.619220  -58.638780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 26 (lat=7.144, lonE=301.319, depth=5.00 km)
+Reiner Gamma Wishbone row 26 (lat=7.144, lonE=301.319, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -206,7 +206,7 @@ Reiner Gamma Table 4 row 26 (lat=7.144, lonE=301.319, depth=5.00 km)
 0 1 1 0.0 0.0
 7.153780  7.134220  -58.671220  -58.690780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 27 (lat=7.117, lonE=301.264, depth=5.00 km)
+Reiner Gamma Wishbone row 27 (lat=7.117, lonE=301.264, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -214,7 +214,7 @@ Reiner Gamma Table 4 row 27 (lat=7.117, lonE=301.264, depth=5.00 km)
 0 1 1 0.0 0.0
 7.126780  7.107220  -58.726220  -58.745780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 28 (lat=7.093, lonE=301.205, depth=5.00 km)
+Reiner Gamma Wishbone row 28 (lat=7.093, lonE=301.205, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -222,7 +222,7 @@ Reiner Gamma Table 4 row 28 (lat=7.093, lonE=301.205, depth=5.00 km)
 0 1 1 0.0 0.0
 7.102780  7.083220  -58.785220  -58.804780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 29 (lat=7.073, lonE=301.143, depth=5.00 km)
+Reiner Gamma Wishbone row 29 (lat=7.073, lonE=301.143, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -230,7 +230,7 @@ Reiner Gamma Table 4 row 29 (lat=7.073, lonE=301.143, depth=5.00 km)
 0 1 1 0.0 0.0
 7.082780  7.063220  -58.847220  -58.866780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 30 (lat=7.056, lonE=301.079, depth=5.00 km)
+Reiner Gamma Wishbone row 30 (lat=7.056, lonE=301.079, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -238,7 +238,7 @@ Reiner Gamma Table 4 row 30 (lat=7.056, lonE=301.079, depth=5.00 km)
 0 1 1 0.0 0.0
 7.065780  7.046220  -58.911220  -58.930780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 31 (lat=7.043, lonE=301.014, depth=5.00 km)
+Reiner Gamma Wishbone row 31 (lat=7.043, lonE=301.014, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -246,7 +246,7 @@ Reiner Gamma Table 4 row 31 (lat=7.043, lonE=301.014, depth=5.00 km)
 0 1 1 0.0 0.0
 7.052780  7.033220  -58.976220  -58.995780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 32 (lat=7.035, lonE=300.949, depth=5.00 km)
+Reiner Gamma Wishbone row 32 (lat=7.035, lonE=300.949, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -254,7 +254,7 @@ Reiner Gamma Table 4 row 32 (lat=7.035, lonE=300.949, depth=5.00 km)
 0 1 1 0.0 0.0
 7.044780  7.025220  -59.041220  -59.060780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 33 (lat=7.031, lonE=300.884, depth=5.00 km)
+Reiner Gamma Wishbone row 33 (lat=7.031, lonE=300.884, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -262,7 +262,7 @@ Reiner Gamma Table 4 row 33 (lat=7.031, lonE=300.884, depth=5.00 km)
 0 1 1 0.0 0.0
 7.040780  7.021220  -59.106220  -59.125780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 34 (lat=7.031, lonE=300.820, depth=5.00 km)
+Reiner Gamma Wishbone row 34 (lat=7.031, lonE=300.820, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -270,7 +270,7 @@ Reiner Gamma Table 4 row 34 (lat=7.031, lonE=300.820, depth=5.00 km)
 0 1 1 0.0 0.0
 7.040780  7.021220  -59.170220  -59.189780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 35 (lat=7.035, lonE=300.759, depth=5.00 km)
+Reiner Gamma Wishbone row 35 (lat=7.035, lonE=300.759, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -278,7 +278,7 @@ Reiner Gamma Table 4 row 35 (lat=7.035, lonE=300.759, depth=5.00 km)
 0 1 1 0.0 0.0
 7.044780  7.025220  -59.231220  -59.250780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 36 (lat=7.043, lonE=300.700, depth=5.00 km)
+Reiner Gamma Wishbone row 36 (lat=7.043, lonE=300.700, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -286,7 +286,7 @@ Reiner Gamma Table 4 row 36 (lat=7.043, lonE=300.700, depth=5.00 km)
 0 1 1 0.0 0.0
 7.052780  7.033220  -59.290220  -59.309780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 37 (lat=7.056, lonE=300.644, depth=5.00 km)
+Reiner Gamma Wishbone row 37 (lat=7.056, lonE=300.644, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -294,7 +294,7 @@ Reiner Gamma Table 4 row 37 (lat=7.056, lonE=300.644, depth=5.00 km)
 0 1 1 0.0 0.0
 7.065780  7.046220  -59.346220  -59.365780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 38 (lat=7.073, lonE=300.593, depth=5.00 km)
+Reiner Gamma Wishbone row 38 (lat=7.073, lonE=300.593, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -302,7 +302,7 @@ Reiner Gamma Table 4 row 38 (lat=7.073, lonE=300.593, depth=5.00 km)
 0 1 1 0.0 0.0
 7.082780  7.063220  -59.397220  -59.416780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 39 (lat=7.093, lonE=300.546, depth=5.00 km)
+Reiner Gamma Wishbone row 39 (lat=7.093, lonE=300.546, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -310,7 +310,7 @@ Reiner Gamma Table 4 row 39 (lat=7.093, lonE=300.546, depth=5.00 km)
 0 1 1 0.0 0.0
 7.102780  7.083220  -59.444220  -59.463780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 40 (lat=7.117, lonE=300.504, depth=5.00 km)
+Reiner Gamma Wishbone row 40 (lat=7.117, lonE=300.504, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -318,7 +318,7 @@ Reiner Gamma Table 4 row 40 (lat=7.117, lonE=300.504, depth=5.00 km)
 0 1 1 0.0 0.0
 7.126780  7.107220  -59.486220  -59.505780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 41 (lat=7.542, lonE=301.774, depth=5.00 km)
+Reiner Gamma Wishbone row 41 (lat=7.542, lonE=301.774, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -326,7 +326,7 @@ Reiner Gamma Table 4 row 41 (lat=7.542, lonE=301.774, depth=5.00 km)
 0 1 1 0.0 0.0
 7.551780  7.532220  -58.216220  -58.235780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 42 (lat=7.538, lonE=301.819, depth=5.00 km)
+Reiner Gamma Wishbone row 42 (lat=7.538, lonE=301.819, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -334,7 +334,7 @@ Reiner Gamma Table 4 row 42 (lat=7.538, lonE=301.819, depth=5.00 km)
 0 1 1 0.0 0.0
 7.547780  7.528220  -58.171220  -58.190780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 43 (lat=7.543, lonE=301.878, depth=5.00 km)
+Reiner Gamma Wishbone row 43 (lat=7.543, lonE=301.878, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -342,7 +342,7 @@ Reiner Gamma Table 4 row 43 (lat=7.543, lonE=301.878, depth=5.00 km)
 0 1 1 0.0 0.0
 7.552780  7.533220  -58.112220  -58.131780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 44 (lat=7.555, lonE=301.943, depth=5.00 km)
+Reiner Gamma Wishbone row 44 (lat=7.555, lonE=301.943, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -350,7 +350,7 @@ Reiner Gamma Table 4 row 44 (lat=7.555, lonE=301.943, depth=5.00 km)
 0 1 1 0.0 0.0
 7.564780  7.545220  -58.047220  -58.066780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 45 (lat=7.573, lonE=302.001, depth=5.00 km)
+Reiner Gamma Wishbone row 45 (lat=7.573, lonE=302.001, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -358,7 +358,7 @@ Reiner Gamma Table 4 row 45 (lat=7.573, lonE=302.001, depth=5.00 km)
 0 1 1 0.0 0.0
 7.582780  7.563220  -57.989220  -58.008780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 46 (lat=7.593, lonE=302.043, depth=5.00 km)
+Reiner Gamma Wishbone row 46 (lat=7.593, lonE=302.043, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -366,7 +366,7 @@ Reiner Gamma Table 4 row 46 (lat=7.593, lonE=302.043, depth=5.00 km)
 0 1 1 0.0 0.0
 7.602780  7.583220  -57.947220  -57.966780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 47 (lat=7.612, lonE=302.062, depth=5.00 km)
+Reiner Gamma Wishbone row 47 (lat=7.612, lonE=302.062, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -374,7 +374,7 @@ Reiner Gamma Table 4 row 47 (lat=7.612, lonE=302.062, depth=5.00 km)
 0 1 1 0.0 0.0
 7.621780  7.602220  -57.928220  -57.947780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 48 (lat=7.628, lonE=302.056, depth=5.00 km)
+Reiner Gamma Wishbone row 48 (lat=7.628, lonE=302.056, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -382,7 +382,7 @@ Reiner Gamma Table 4 row 48 (lat=7.628, lonE=302.056, depth=5.00 km)
 0 1 1 0.0 0.0
 7.637780  7.618220  -57.934220  -57.953780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 49 (lat=7.636, lonE=302.024, depth=5.00 km)
+Reiner Gamma Wishbone row 49 (lat=7.636, lonE=302.024, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -390,7 +390,7 @@ Reiner Gamma Table 4 row 49 (lat=7.636, lonE=302.024, depth=5.00 km)
 0 1 1 0.0 0.0
 7.645780  7.626220  -57.966220  -57.985780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 50 (lat=7.637, lonE=301.973, depth=5.00 km)
+Reiner Gamma Wishbone row 50 (lat=7.637, lonE=301.973, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -398,7 +398,7 @@ Reiner Gamma Table 4 row 50 (lat=7.637, lonE=301.973, depth=5.00 km)
 0 1 1 0.0 0.0
 7.646780  7.627220  -58.017220  -58.036780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 51 (lat=7.629, lonE=301.910, depth=5.00 km)
+Reiner Gamma Wishbone row 51 (lat=7.629, lonE=301.910, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -406,7 +406,7 @@ Reiner Gamma Table 4 row 51 (lat=7.629, lonE=301.910, depth=5.00 km)
 0 1 1 0.0 0.0
 7.638780  7.619220  -58.080220  -58.099780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 52 (lat=7.615, lonE=301.847, depth=5.00 km)
+Reiner Gamma Wishbone row 52 (lat=7.615, lonE=301.847, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -414,7 +414,7 @@ Reiner Gamma Table 4 row 52 (lat=7.615, lonE=301.847, depth=5.00 km)
 0 1 1 0.0 0.0
 7.624780  7.605220  -58.143220  -58.162780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 53 (lat=7.596, lonE=301.794, depth=5.00 km)
+Reiner Gamma Wishbone row 53 (lat=7.596, lonE=301.794, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -422,7 +422,7 @@ Reiner Gamma Table 4 row 53 (lat=7.596, lonE=301.794, depth=5.00 km)
 0 1 1 0.0 0.0
 7.605780  7.586220  -58.196220  -58.215780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 54 (lat=7.576, lonE=301.759, depth=5.00 km)
+Reiner Gamma Wishbone row 54 (lat=7.576, lonE=301.759, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
@@ -430,7 +430,7 @@ Reiner Gamma Table 4 row 54 (lat=7.576, lonE=301.759, depth=5.00 km)
 0 1 1 0.0 0.0
 7.585780  7.566220  -58.231220  -58.250780  4.500000  5.500000
 
-Reiner Gamma Table 4 row 55 (lat=7.557, lonE=301.749, depth=5.00 km)
+Reiner Gamma Wishbone row 55 (lat=7.557, lonE=301.749, depth=5.00 km)
 5.500000  -60.500000  0.020000  0.020000  0.000  176  201
 1 4 4 1
 0.1  1.50  -2.0  2.0  0.080
