@@ -6,10 +6,10 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 
-# Hardcoded files and plot settings for the Reiner Gamma Table 4 surface case.
-INPUT_IN = HERE / "reiner_gamma_table4_surface_direct.in"
-INPUT_BRTP = HERE / "output" / "reiner_gamma_table4_surface_direct_brtp.txt"
-OUTPUT_PNG = HERE / "figs" / "reiner_gamma_table4_surface_direct_brtp_2x2.png"
+# Hardcoded files and plot settings for the Reiner Gamma Wishbone surface case.
+INPUT_IN = HERE / "reiner_gamma_wishbone_surface_direct.in"
+INPUT_BRTP = HERE / "output" / "reiner_gamma_wishbone_surface_direct_brtp.txt"
+OUTPUT_PNG = HERE / "figs" / "reiner_gamma_wishbone_surface_direct_brtp_2x2.png"
 BOX_WIDTH_DEG = 0.0196
 THICKNESS_KM = 1.0
 ELVO_KM = 0.0
@@ -91,7 +91,7 @@ def make_field_plot(path: Path, fields: dict[str, np.ndarray], subtitle: str) ->
         ax.set_ylabel("Latitude [deg]")
         fig.colorbar(im, ax=ax, shrink=0.9, label="nT")
 
-    fig.suptitle(f"Reiner Gamma Table 4 direct_sum-solver approximation\n{subtitle}")
+    fig.suptitle(f"Reiner Gamma Wishbone direct_sum-solver approximation\n{subtitle}")
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, dpi=220)
     plt.close(fig)
@@ -102,12 +102,12 @@ if not INPUT_IN.is_file():
 
 if not INPUT_BRTP.is_file():
     raise FileNotFoundError(
-        f"Missing BRTP output: {INPUT_BRTP}. Run run_reiner_gamma_table4_surface_direct.sh first."
+        f"Missing BRTP output: {INPUT_BRTP}. Run run_reiner_gamma_wishbone_surface_direct.sh first."
     )
 
 fields = load_brtp_sum(INPUT_BRTP)
 subtitle = (
-    f"55 Table-4 dipoles approximated as {BOX_WIDTH_DEG:.4f} deg square x "
+    f"55 Wishbone dipoles approximated as {BOX_WIDTH_DEG:.4f} deg square x "
     f"{THICKNESS_KM:.1f} km boxes, altitude {ELVO_KM:.1f} km, "
     f"window {LAT_MIN_DEG:.1f}-{LAT_MAX_DEG:.1f} N / "
     f"{LON_MIN_E_DEG:.1f}-{LON_MAX_E_DEG:.1f} E"

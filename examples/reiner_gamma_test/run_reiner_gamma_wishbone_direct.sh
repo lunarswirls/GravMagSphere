@@ -5,9 +5,9 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 GRAVMAG_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 RSPHERE_KM="1737.4"
-INPUT_IN="${SCRIPT_DIR}/reiner_gamma_table4_direct.in"
-OUTPUT_XYZ="${SCRIPT_DIR}/output/reiner_gamma_table4_direct_xyz.txt"
-OUTPUT_BRTP="${SCRIPT_DIR}/output/reiner_gamma_table4_direct_brtp.txt"
+INPUT_IN="${SCRIPT_DIR}/reiner_gamma_wishbone_direct.in"
+OUTPUT_XYZ="${SCRIPT_DIR}/output/reiner_gamma_wishbone_direct_xyz.txt"
+OUTPUT_BRTP="${SCRIPT_DIR}/output/reiner_gamma_wishbone_direct_brtp.txt"
 mkdir -p -- "${SCRIPT_DIR}/output"
 
 "${GRAVMAG_DIR}/build_gravmag_tools.sh"

@@ -1,13 +1,13 @@
-# Reiner Gamma Test
+# Reiner Gamma Wishbone Test
 
 This case approximates a published equivalent-dipole array with finite magnetized volumes for direct_sum field calculations.
 
 ## Files and outputs
 
-- `reiner_gamma_table4_direct.in` and `reiner_gamma_table4_surface_direct.in`: orbital-height and surface observation grids
+- `reiner_gamma_wishbone_direct.in` and `reiner_gamma_wishbone_surface_direct.in`: orbital-height and surface observation grids
 - `generate_reiner_gamma_test.py`: source/input-card generation
-- `run_reiner_gamma_table4_direct.sh` and `run_reiner_gamma_table4_surface_direct.sh`: direct_sum solver and component conversion workflows
-- `plot_reiner_gamma_table4_*.py`: field maps and three-dimensional field-line views
+- `run_reiner_gamma_wishbone_direct.sh` and `run_reiner_gamma_wishbone_surface_direct.sh`: direct_sum solver and component conversion workflows
+- `plot_reiner_gamma_wishbone_*.py`: field maps and three-dimensional field-line views
 - `output/`: numeric field tables and field-line caches
 - `figs/`: PNG maps and HTML views
 
