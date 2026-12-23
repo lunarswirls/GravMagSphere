@@ -5,7 +5,7 @@ Numeric products use `output/` and figures use `figs/` under the input file's di
 For example:
 
 ```text
-data/earth_crust_cases/
+data/earth_crust_cases/bangui/
   bangui_equivalent_dipoles.in
   output/
     bangui_equivalent_dipoles.txt
@@ -38,7 +38,7 @@ from gravmagpy import run_grid_model
 from gravmagpy.plotting import plot_fields
 from gravmagpy.utils import artifact_path
 
-input_path = "data/earth_crust_cases/bangui_equivalent_dipoles.in"
+input_path = "data/earth_crust_cases/bangui/bangui_equivalent_dipoles.in"
 run = run_grid_model(input_path, radius_km=6371.2)
 figure = plot_fields(input_path, run["output_path"])
 chosen_figure = artifact_path(input_path, kind="figs", suffix="_comparison.png")

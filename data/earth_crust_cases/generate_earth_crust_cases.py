@@ -1,13 +1,14 @@
 from pathlib import Path
 import math
+import csv
 
 
 output_dir = Path(__file__).resolve().parent
 earth_radius_km = 6371.2
-
-
-def wrap180(lon_deg):
-    return ((lon_deg + 180.0) % 360.0) - 180.0
+mayhew_thickness_km = 40.0
+# The .in format disallows negative depths. Shift the solver datum so the
+# midpoint of each 40 km cell is at Earth's surface.
+mayhew_radius_km = earth_radius_km + mayhew_thickness_km / 2
 
 
 def local_geophysical_to_global_angles(lat_deg, lon_deg, inc_local_deg, dec_local_deg):
@@ -41,11 +42,6 @@ def local_geophysical_to_global_angles(lat_deg, lon_deg, inc_local_deg, dec_loca
     return inc_global_deg, dec_global_deg
 
 
-def axial_dipole_local_inclination(lat_deg):
-    lat = math.radians(lat_deg)
-    return math.degrees(math.atan2(2.0 * math.sin(lat), math.cos(lat)))
-
-
 def great_circle_distance_km(lat1_deg, lon1_deg, lat2_deg, lon2_deg):
     lat1 = math.radians(lat1_deg)
     lat2 = math.radians(lat2_deg)
@@ -56,6 +52,8 @@ def great_circle_distance_km(lat1_deg, lon1_deg, lat2_deg, lon2_deg):
 
 
 def write_case(path, bodies, grid):
+    precision = grid.get("precision", 6)
+    amplitude_precision = grid.get("amplitude_precision", 9)
     with path.open("w") as handle:
         for index, body in enumerate(bodies, start=1):
             handle.write(f"{body['title']} source {index}\n")
@@ -67,13 +65,13 @@ def write_case(path, bodies, grid):
             handle.write("1 1 1 1\n")
             handle.write("0.1 1.50 -2.0 2.0 0.080\n")
             handle.write(
-                f"2 1 {body['magnetization_apm']:.9e} "
-                f"{body['inc_global_deg']:.6f} {body['dec_global_deg']:.6f}\n"
+                f"2 1 {body['magnetization_apm']:.{amplitude_precision}e} "
+                f"{body['inc_global_deg']:.{precision}f} {body['dec_global_deg']:.{precision}f}\n"
             )
             handle.write("0 1 1 0.0 0.0\n")
             handle.write(
-                f"{body['lat_max']:.6f} {body['lat_min']:.6f} "
-                f"{body['lon_max']:.6f} {body['lon_min']:.6f} "
+                f"{body['lat_max']:.{precision}f} {body['lat_min']:.{precision}f} "
+                f"{body['lon_max']:.{precision}f} {body['lon_min']:.{precision}f} "
                 f"{body['depth_top_km']:.6f} {body['depth_bottom_km']:.6f}\n\n"
             )
 
@@ -136,117 +134,102 @@ def build_bangui_case():
     return bodies, grid
 
 
-def global_class_index(lat_deg, lon_deg, layer_id):
-    lat_band = int((lat_deg + 90.0) // 18.0)
-    lon_band = int((lon_deg + 180.0) // 36.0)
-    return (lat_band + 3 * lon_band + 2 * layer_id) % 10
-
-
-def build_meyer_global_case():
+def build_meyer_case():
+    """Encode the regional CRST-D-07-11 block moments for one dipole per cell."""
     grid = {
-        "lat0": -90.0,
-        "lon0": -180.0,
-        "dlat": 5.0,
-        "dlon": 5.0,
+        "lat0": 10.0,
+        "lon0": -140.0,
+        "dlat": 1.0,
+        "dlon": 1.0,
         "elevation_km": 400.0,
-        "nlat": 37,
-        "nlon": 73,
+        "nlat": 41,
+        "nlon": 81,
+        "precision": 12,
+        "amplitude_precision": 15,
     }
-    layer_limits_km = [(0.0, 20.0), (20.0, 40.0)]
-    class_magnetization_apm = [0.05, 0.08, 0.12, 0.18, 0.25, 0.35, 0.48, 0.65, 0.85, 1.10]
     bodies = []
-    for layer_id, limits in enumerate(layer_limits_km):
-        for ilat in range(90):
-            lat = -89.0 + 2.0 * ilat
-            inc_local_deg = axial_dipole_local_inclination(lat)
-            for ilon in range(180):
-                lon = -179.0 + 2.0 * ilon
-                class_index = global_class_index(lat, lon, layer_id)
-                inc_global_deg, dec_global_deg = local_geophysical_to_global_angles(
-                    lat,
-                    lon,
-                    inc_local_deg,
-                    0.0,
-                )
-                bodies.append(
-                    {
-                        "title": f"meyer geometry proxy layer {layer_id + 1} class {class_index + 1}",
-                        "lat_max": min(90.0, lat + 1.0),
-                        "lat_min": max(-90.0, lat - 1.0),
-                        "lon_max": lon + 1.0,
-                        "lon_min": lon - 1.0,
-                        "depth_top_km": limits[0],
-                        "depth_bottom_km": limits[1],
-                        "magnetization_apm": class_magnetization_apm[class_index],
-                        "inc_global_deg": inc_global_deg,
-                        "dec_global_deg": dec_global_deg,
-                    }
-                )
+    with (output_dir / "meyer" / "block_moments.csv").open(newline="") as stream:
+        for row in csv.DictReader(stream):
+            lat, lon = float(row["lat_deg"]), float(row["lon_deg"])
+            top, base = float(row["top_km"]), float(row["base_km"])
+            mx, my, mz = (float(row[key]) for key in ("mx_am2", "my_am2", "mz_am2"))
+            # The paper uses spherical sector volumes. Divide its exact moment
+            # by the solver's midpoint volume to preserve that moment on readback.
+            radius_m = (earth_radius_km - (top + base) / 2) * 1000
+            volume = (radius_m**2 * math.cos(math.radians(lat))
+                      * math.radians(2)**2 * (base - top) * 1000)
+            bodies.append({
+                "title": f"Meyer CRST-D-07-11 class {row['crust_type']} M{row['M_index']}",
+                "lat_max": lat + 1,
+                "lat_min": lat - 1,
+                "lon_max": lon + 1,
+                "lon_min": lon - 1,
+                "depth_top_km": top,
+                "depth_bottom_km": base,
+                "magnetization_apm": math.hypot(mx, my, mz) / volume,
+                "inc_global_deg": math.degrees(math.atan2(mz, math.hypot(mx, my))),
+                "dec_global_deg": math.degrees(math.atan2(my, mx)),
+            })
+    if len(bodies) != 956:
+        raise ValueError(f"Expected 956 magnetized Meyer blocks, got {len(bodies)}")
     return bodies, grid
 
 
-def north_america_magnetization_apm(lat_deg, lon_deg):
-    if 45.0 <= lat_deg <= 62.0 and -108.0 <= lon_deg <= -76.0:
-        return 2.50
-    if lat_deg >= 48.0 and -125.0 <= lon_deg <= -55.0:
-        return 1.60
-    if lat_deg <= 50.0 and lon_deg <= -105.0:
-        return 0.25
-    if lat_deg <= 50.0 and lon_deg >= -85.0:
-        return 1.00
-    return 0.75
-
-
 def build_north_america_case():
+    """Encode the Table 1 contrasts as one surface dipole per defined site."""
     grid = {
         "lat0": 10.0,
         "lon0": -175.0,
         "dlat": 2.0,
         "dlon": 2.0,
-        "elevation_km": 400.0,
+        "elevation_km": 400.0 - mayhew_thickness_km / 2,
         "nlat": 36,
         "nlon": 66,
+        "precision": 12,
     }
     bodies = []
-    lat = 16.0
-    while lat <= 74.0 + 1.0e-9:
-        lon_spacing = 2.0 / max(0.26, math.cos(math.radians(lat)))
-        nlon = max(1, int(round(120.0 / lon_spacing)))
-        lon_spacing = 120.0 / nlon
-        for ilon in range(nlon):
-            lon = -170.0 + (ilon + 0.5) * lon_spacing
-            inc_local_deg = axial_dipole_local_inclination(lat)
-            inc_global_deg, dec_global_deg = local_geophysical_to_global_angles(
-                lat,
-                lon,
-                inc_local_deg,
-                0.0,
+    half_lat = math.degrees(50.0 / earth_radius_km)
+    with (output_dir / "mayhew" / "table1.csv").open(newline="") as stream:
+        for row in csv.DictReader(stream):
+            contrast = float(row["delta_m_tenths_apm"])
+            if contrast == 999:
+                continue
+            lat, lon = float(row["lat_deg"]), float(row["lon_deg"])
+            # Preserve the 100 x 100 km area under the solver's midpoint rule.
+            half_lon = half_lat / math.cos(math.radians(lat))
+            inc, dec = local_geophysical_to_global_angles(
+                lat, lon, float(row["igrf3_inc_deg"]), float(row["igrf3_dec_deg"])
             )
-            bodies.append(
-                {
-                    "title": "mayhew north america equal area proxy",
-                    "lat_max": lat + 1.0,
-                    "lat_min": lat - 1.0,
-                    "lon_max": lon + 0.5 * lon_spacing,
-                    "lon_min": lon - 0.5 * lon_spacing,
-                    "depth_top_km": 0.0,
-                    "depth_bottom_km": 40.0,
-                    "magnetization_apm": north_america_magnetization_apm(lat, lon),
-                    "inc_global_deg": inc_global_deg,
-                    "dec_global_deg": dec_global_deg,
-                }
-            )
-        lat += 2.0
+            bodies.append({
+                "title": f"Mayhew Table 1 i={row['i']} j={row['j']} {row['review']} R={mayhew_radius_km} km",
+                "lat_max": lat + half_lat,
+                "lat_min": lat - half_lat,
+                "lon_max": lon + half_lon,
+                "lon_min": lon - half_lon,
+                "depth_top_km": 0.0,
+                "depth_bottom_km": mayhew_thickness_km,
+                "magnetization_apm": contrast / 10,
+                "inc_global_deg": inc,
+                "dec_global_deg": dec,
+            })
+    if len(bodies) != 1460:
+        raise ValueError(f"Expected 1460 defined Mayhew sites, got {len(bodies)}")
     return bodies, grid
 
 
-cases = {
-    "bangui_equivalent_dipoles.in": build_bangui_case(),
-    "meyer_global_32400_dipoles.in": build_meyer_global_case(),
-    "mayhew_north_america_equivalent_layer.in": build_north_america_case(),
-}
+def main():
+    cases = {
+        "bangui/bangui_equivalent_dipoles.in": build_bangui_case,
+        "meyer/meyer_north_central_america_reconstruction.in": build_meyer_case,
+        "mayhew/mayhew_north_america_equivalent_layer.in": build_north_america_case,
+    }
+    for filename, build in cases.items():
+        path = output_dir / filename
+        (path.parent / "output").mkdir(parents=True, exist_ok=True)
+        bodies, grid = build()
+        write_case(path, bodies, grid)
+        print(f"wrote {filename}: {len(bodies)} sources")
 
-for filename, case in cases.items():
-    case_bodies, case_grid = case
-    write_case(output_dir / filename, case_bodies, case_grid)
-    print(f"wrote {filename}: {len(case_bodies)} sources")
+
+if __name__ == "__main__":
+    main()

@@ -4,7 +4,7 @@ Start with the [introductory examples](../examples/README.md) for a small forwar
 
 | Workflow | What it covers | Inputs |
 |---|---|---|
-| [Earth crust](earth_crust_cases/README.md) | Equivalent sources from a regional anomaly to a 32,400-cell global model | Included input decks and generator |
+| [Earth crust](earth_crust_cases/README.md) | Bangui anomaly and regional Mayhew and Meyer reconstructions | Included input decks and generator |
 | [Seafloor spreading](seafloor_spreading_cases/README.md) | Magnetic stripes, transform faults and polygonal bodies | Included synthetic St. Paul models |
 | [Lunar Prospector 9 Hz](lp9hz_gradient/README.md) | Along-track gradients and regional magnetic inversion | External observations and SPICE kernels, described in the [method guide](../docs/lp9hz_gradient.md) |
 | [Ravat 2020 comparison](ravat2020_full_expansion_comparison.ipynb) | Compare a degree-450 spherical harmonic expansion with the global and Reiner Gamma fields | Local COF and DAT files in `Ravat_etal_2020/` |

@@ -111,8 +111,9 @@ def read_output_header(path):
 
 def read_and_sum_output(path):
     """load solver output and sum vector components over body ids"""
-    header = read_output_header(path)
-    if header and not all(component in header for component in ("Bx", "By", "Bz")):
+    # The volume solver uses lowercase components, the other solvers use Bx/By/Bz.
+    header = read_output_header(path).lower()
+    if header and not all(component in header for component in ("bx", "by", "bz")):
         raise ValueError(f"expected cartesian Bx/By/Bz columns in {path}")
 
     table = np.loadtxt(path, comments="#")
@@ -132,7 +133,7 @@ def read_and_sum_output(path):
         np.add.at(fields[:, column], inverse, table[:, column + 3])
 
     total = np.sqrt(np.sum(fields * fields, axis=1))
-    unit = "nT" if "_nT" in header else ""
+    unit = "nT" if "_nt" in header else ""
     return {
         "lon": unique_points[:, 0],
         "lat": unique_points[:, 1],
@@ -181,7 +182,7 @@ def add_source_outlines(axis, bodies):
         axis.plot(body["lon"], body["lat"], color="black", linewidth=0.7, alpha=0.9)
 
 
-def plot_fields(input_path, output_path, image_path=None):
+def plot_fields(input_path, output_path, image_path=None, *, title=None):
     """render the summed Bx, By, Bz, and Btot maps"""
     input_path, output_path = map(Path, (input_path, output_path))
     image_path = (artifact_path(input_path, kind="figs", name=f"{output_path.stem}_bxyz.png")
@@ -190,8 +191,13 @@ def plot_fields(input_path, output_path, image_path=None):
     data = read_and_sum_output(output_path)
     lon, lat, grids = make_grid(data, input_data)
 
-    figure, axes = plt.subplots(2, 2, figsize=(12, 9), constrained_layout=True)
-    labels = {"bx": "Bx", "by": "By", "bz": "Bz", "btot": "Btot"}
+    aspect = np.ptp(lat) / np.ptp(lon) if np.ptp(lon) and np.ptp(lat) else 1.
+    panel_height = max(1.2, 4.15 * min(aspect, 1.))
+    height = 2.65 + 2 * panel_height
+    figure, axes = plt.subplots(2, 2, figsize=(12, height))
+    figure.subplots_adjust(left=.075, right=.907, bottom=.6/height, top=1-1.05/height,
+                           wspace=.41, hspace=1/panel_height)
+    labels = {"bx": r"$B_x$", "by": r"$B_y$", "bz": r"$B_z$", "btot": r"$|B|$"}
 
     for axis, key in zip(axes.ravel(), ("bx", "by", "bz", "btot")):
         grid = grids[key]
@@ -218,16 +224,14 @@ def plot_fields(input_path, output_path, image_path=None):
         )
         add_source_outlines(axis, input_data["bodies"])
         axis.set_title(labels[key])
-        axis.set_xlabel("longitude [deg]")
-        axis.set_ylabel("latitude [deg]")
+        axis.set_xlabel("Longitude (°E)")
+        axis.set_ylabel("Latitude (°N)")
         axis.set_aspect("equal", adjustable="box")
-        colorbar = figure.colorbar(image, ax=axis, orientation="horizontal", pad=0.12, shrink=0.85)
+        cax = axis.inset_axes([1.025, 0, .035, 1])
+        colorbar = figure.colorbar(image, cax=cax)
         colorbar.set_label(data["unit"] or "field units")
 
-    case_name = input_path.stem.replace("_", " ")
-    body_count = len(input_data["bodies"])
-    body_label = "body" if body_count == 1 else "bodies"
-    figure.suptitle(f"{case_name}\nsummed response from {body_count} source {body_label}")
+    figure.suptitle(title or input_path.stem.replace("_", " "), fontsize=16, weight="semibold", y=1-.14/height)
     image_path.parent.mkdir(parents=True, exist_ok=True)
     figure.savefig(image_path, dpi=250)
     plt.close(figure)

@@ -30,6 +30,9 @@ __pycache__/
 /data/seafloor_spreading_cases/output/
 /data/earth_crust_cases/figs/
 /data/earth_crust_cases/output/
+/data/earth_crust_cases/*/output/
+/data/earth_crust_cases/*/reference/
+/data/earth_crust_cases/*/figs/
 /diagnostics/qiu_chen_2020_magnetic
 tests/test_variable_order_magnetic.py
 /diagnostics/native_high_degree/degree_*
