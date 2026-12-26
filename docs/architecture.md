@@ -11,6 +11,7 @@ src/gravmagpy/              reusable Python package
   data.py                  LPMAG ingestion, selection, and observation provenance
   geometry.py              coordinates, spherical blocks, volumes, and geographic grids
   forward.py               in-process Fortran magnetic-field evaluation
+  gravity.py               radial gravity sensitivities and density inversion
   inversion.py             bounded block-geometry and magnetization fitting
   sphere.py                dictionary-based grid models and solver adapters
   equivalent.py            fixed-grid dipole fitting and prediction
@@ -31,6 +32,8 @@ The package owns validation and public interfaces. Fortran owns the numerical ke
 ## Data and model contracts
 
 ### Observations
+
+The [gravity inversion](gravity_inversion.md) uses Cartesian station positions in kilometers and downward gravity in mGal. The in-process Fortran kernel maps spherical cells to stations. The bounded solver estimates contrasts in kg/m³.
 
 The magnetic inversion interfaces consume an observation dictionary with:
 

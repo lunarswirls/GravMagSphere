@@ -8,6 +8,17 @@ PYTHONPATH=src python examples/python_models.py
 
 Open `examples/figs/python_models/field.png` to see the result. The input deck and numeric field are in `examples/output/python_models/`.
 
+## Recover a dipping dike from gravity
+
+[gravity_dike.py](gravity_dike.py) fits 4,000 density contrasts to a synthetic gravity survey. The independent rectangular-prism observations, noise and survey split are generated locally. The complete [gravity inversion guide](../docs/gravity_inversion.md) describes the parameters and output files.
+
+```bash
+PYTHONPATH=src python examples/gravity_dike.py --trials 20
+PYTHONPATH=src python examples/plot_gravity_dike.py
+```
+
+Results go to `examples/output/gravity_dike/`. Omit `--trials 20` for one realization. Plotting requires Matplotlib.
+
 ## Recover a magnetic dipole
 
 [synthetic_inversion.py](synthetic_inversion.py) generates 100 noise-free measurements at 5 km altitude from a dipole 10 km below the surface. It fits the three moment components at each of nine fixed locations. No input files are needed.
@@ -25,6 +36,10 @@ The survey, fitted dipoles and predicted fields are in `examples/output/syntheti
 ```
 
 The shell solver measures depth from the lowest observation, so this run uses 15 km (5 km altitude plus 10 km burial). The two empty arguments select default CSV filenames.
+
+## Predict the Osborne airborne anomaly
+
+[Osborne ironstones](osborne/README.md) compares a uniform extrusion with tapered magnetization along strike. Reevaluate the saved fits at 602 survey positions, inspect withheld flight lines and check mesh convergence.
 
 ## More examples
 
