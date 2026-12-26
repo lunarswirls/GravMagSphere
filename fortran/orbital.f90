@@ -162,4 +162,87 @@ contains
       end do
     end do
   end subroutine monopole_kernel
+
+  subroutine gravity_kernel(nobs, ncell, nq, stations, cells, nodes, weights, kernel) &
+      bind(c, name="gravity_kernel")
+    ! Downward radial acceleration in mGal per kg/m^3. Angles in radians,
+    ! radii in metres. Nodes and weights are already mapped to [0,1].
+    integer(c_int), value :: nobs, ncell, nq
+    real(c_double), intent(in) :: stations(3,nobs), cells(6,ncell), nodes(nq), weights(nq)
+    real(c_double), intent(out) :: kernel(ncell,nobs)
+    integer :: i, j, a, b, k, l, m, face
+    real(c_double) :: lat, lon, r, gap, origin(2), extent(3), u(3), offset(2), pi
+    real(c_double) :: clat, coslat, hav, dr, dv, contrib, total, jac
+    real(c_double), parameter :: g = 6.67430e-6_c_double
+    pi = acos(-1.0_c_double)
+    do i = 1, nobs
+      lat = stations(1,i)
+      lon = stations(2,i)
+      r = stations(3,i)
+      clat = cos(lat)
+      do j = 1, ncell
+        ! Latitude and longitude offsets to the southwest corner, in the cell's longitude branch.
+        offset(1) = cells(1,j) - lat
+        offset(2) = modulo(cells(2,j) - lon + cells(5,j)/2 + pi, 2*pi) - pi - cells(5,j)/2
+        extent = cells(4:6,j)
+        gap = max(0.0_c_double, r - cells(3,j))
+        total = 0
+        if (gap < extent(3)*0.1_c_double .and. all(offset <= 1e-14_c_double) .and. &
+            all(offset + extent(:2) >= -1e-14_c_double)) then
+          ! Split at the station's projection. In each subcell, partition the
+          ! unit cube by its largest coordinate. The t^2 Jacobian cancels
+          ! the inverse-square singularity at the corner (Duffy transform).
+          do a = 0, 1
+            do b = 0, 1
+              origin = offset + [a,b]*extent(:2)
+              if (any(abs(origin) <= 1e-14_c_double)) cycle
+              jac = abs(product(origin))*extent(3)
+              do face = 1, 3
+                do k = 1, nq
+                  u(face) = nodes(k)
+                  do l = 1, nq
+                    u(mod(face,3)+1) = nodes(k)*nodes(l)
+                    do m = 1, nq
+                      u(mod(face+1,3)+1) = nodes(k)*nodes(m)
+                      coslat = cos(lat+origin(1)*u(1))
+                      hav = sin(origin(1)*u(1)/2)**2 + clat*coslat*sin(origin(2)*u(2)/2)**2
+                      dr = gap + extent(3)*u(3)
+                      dv = jac*nodes(k)**2*coslat*weights(k)*weights(l)*weights(m)
+                      total = total + dv*radial(r,dr,hav)
+                    end do
+                  end do
+                end do
+              end do
+            end do
+          end do
+        else
+          jac = product(extent)
+          do k = 1, nq
+            coslat = cos(cells(1,j) + extent(1)*nodes(k))
+            do l = 1, nq
+              hav = sin((offset(1)+extent(1)*nodes(k))/2)**2 + &
+                    clat*coslat*sin((offset(2)+extent(2)*nodes(l))/2)**2
+              contrib = 0
+              do m = 1, nq
+                dr = gap + extent(3)*nodes(m)
+                contrib = contrib + weights(m)*radial(r,dr,hav)
+              end do
+              total = total + jac*coslat*weights(k)*weights(l)*contrib
+            end do
+          end do
+        end if
+        kernel(j,i) = g*total
+      end do
+    end do
+  contains
+    pure real(c_double) function radial(ro,delta,h)
+      ! Haversine separation avoids subtracting nearly equal Earth-scale coordinates.
+      real(c_double), intent(in) :: ro, delta, h
+      real(c_double) :: rs, d2
+      rs = ro-delta
+      d2 = delta**2 + 4*ro*rs*h
+      radial = rs**2*(delta+2*rs*h)/(d2*sqrt(d2))
+    end function radial
+  end subroutine gravity_kernel
+
 end module gravmag_orbital

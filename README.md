@@ -4,7 +4,7 @@
 
 GravMagSphere is a modernized Fortran magnetic and gravity solver and inversion toolkit. Its Python frontend, the `gravmagpy` package, provides source geometry, observation ingestion, bounded inversion, model execution, diagnostics, and plotting. Fortran provides the numerical field solvers and equivalent-dipole fitter.
 
-The toolkit models finite blocks, polygonal bodies, and source layers on a spherical reference body with a configurable radius. Magnetic and gravity forward models share the same geometry and grid interfaces. The implemented inversion workflows fit magnetic source geometry and magnetization or equivalent point-dipole moments to observations at their actual three-dimensional positions.
+The toolkit models finite blocks, polygonal bodies, and source layers on a spherical reference body with a configurable radius. Magnetic and gravity forward models share the same geometry and grid interfaces. The inversion workflows estimate density contrasts from downward gravity and fit magnetic source geometry and magnetization or equivalent point-dipole moments to observations at their actual three-dimensional positions.
 
 ## Forward methods and inversion
 
@@ -13,14 +13,14 @@ The toolkit models finite blocks, polygonal bodies, and source layers on a spher
 | `direct_sum` | `gravmag_sphere_direct_sum` | Uses magnetic surface-charge quadrature or gravity midpoint-volume quadrature, summing contributions on a regular observation grid |
 | `spectral` | `gravmag_sphere_spectral` | Spherical harmonic field with unnormalized (1), Schmidt semi-normalized (2) or fully normalized (3) harmonics and optional edge and hybrid corrections |
 | `gauss_legendre` | `gravmag_sphere_gauss_legendre` | Gauss–Legendre volume quadrature over longitude, latitude and radius |
-| `orbital` | `orbital.f90` shared library | Evaluates magnetic volume kernels at arbitrary observation positions for prediction and inversion |
+| `orbital` | `orbital.f90` shared library | Evaluates magnetic volume fields and gravity sensitivities at individual observation positions |
 | `dipole_grid` | `gravmag_sphere_dipole_grid_fit` | Fits equivalent magnetic point-dipole moments on a fixed source grid |
 
 Use `direct_sum`, `spectral` or `gauss_legendre` in `run_sphere_model`, `run_grid_model` and the shell and batch runners. Direct summation uses single precision. The spectral, Gauss–Legendre and orbital kernels use double precision. Resolution controls differ by method, so compare refined solutions when assessing accuracy. The [modeling guide](docs/sphere.md) and [solver comparison](diagnostics/README.md#solver-convergence) describe controls and limits.
 
 `direct_sum` models extended blocks and polygonal bodies. Its magnetic surface patches and gravity volume cells are represented by weighted points for numerical integration; those points are determined by the body geometry and mesh resolution.
 
-`fit_sources` uses Python optimization and the orbital Fortran kernel to fit finite-volume geometry and magnetization. `fit_equivalent_sources` calls the Fortran dipole-grid fitter. Gravity forward modeling is supported but these inversion interfaces currently target magnetic observations.
+`fit_sources` uses Python optimization and the orbital Fortran kernel to fit finite-volume geometry and magnetization. `fit_equivalent_sources` calls the Fortran dipole-grid fitter. `gravity_kernel` evaluates downward acceleration per unit density at individual stations. `fit_density` estimates bounded density contrasts with depth weighting and spatial smoothing. See the [gravity inversion guide](docs/gravity_inversion.md).
 
 ## Repository layout
 
@@ -29,6 +29,7 @@ src/gravmagpy/              Python frontend
   data.py                  wake-sorted LPMAG CSV ingestion
   geometry.py              spherical block geometry and coordinate conversion
   forward.py               double-precision orbital Fortran interface
+  gravity.py               radial gravity kernels and bounded density inversion
   inversion.py             weighted geometry/magnetization fitting and output
   cards.py                 .in cards, grid runs, fitted-model export
   sphere.py                Python block/polygon models, equivalent volume grids, solver calls

@@ -89,6 +89,8 @@ Set `GRAVMAG_DIAGNOSTICS=1` to print timing and sampling information. For volume
 
 [`gravmagpy`](../docs/sphere.md) writes the input cards for you when you call `run_sphere_model`. Use `run_grid_model` if you already have an `.in` file. `build_fortran` and `run_fortran` let you compile and run individual programs.
 
+For the [gravity inversion](../docs/gravity_inversion.md), `gravity_kernel` in [orbital.f90](orbital.f90) integrates the downward attraction of unit-density spherical blocks at each station. The kernel supports stations on the mesh surface through a change of integration variables at the contact point.
+
 For spacecraft observations, `predict_field` and `fit_sources` use [orbital.f90](orbital.f90) to calculate the magnetic field at each measurement location. `fit_equivalent_sources` calls `gravmag_sphere_dipole_grid_fit` to fit dipole moments on a fixed grid. `predict_equivalent_field` uses `dipole_field` in `orbital.f90` to evaluate the fitted model.
 
 The [regional L2resL1 inversion](../docs/ravat.md) uses `monopole_kernel` in `orbital.f90` to calculate the XYZ field in nT from equivalent charges in nT km². We handle the coordinate rotations, difference covariance, iterative reweighting and regularization of the radial field at the surface in Python.

@@ -22,6 +22,8 @@ __pycache__/
 /examples/.mplconfig/
 /diagnostics/.mplconfig/
 /examples/output/synthetic_inversion/
+/examples/output/gravity_dike/
+/examples/osborne/output/
 /examples/lunar_examples/figs/
 /examples/lunar_examples/output/
 /examples/reiner_gamma_test/figs/
