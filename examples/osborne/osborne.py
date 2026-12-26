@@ -99,14 +99,46 @@ def evaluate(samples, section, params, width, refinement=1, order=6):
     return total + plane, len(sources)
 
 
+def background_control(data):
+    """Refit a plane and 81 penalized Gaussian functions on each training split."""
+    xy = data[["E", "N"]].to_numpy() / 1000
+    centers = np.mgrid[-2:2.1:0.5, -2:2.1:0.5].reshape(2, -1).T
+    distance2 = np.sum((xy[:, None] - centers)**2, axis=2)
+    basis = np.exp(-2 * distance2) / np.sqrt(np.pi)
+    design = np.column_stack((np.ones(len(data)), xy, basis))
+    penalty = np.eye(design.shape[1])[3:]
+    target = data.tmi.to_numpy()
+    lines = data.line.to_numpy()
+
+    def residual(test):
+        matrix = np.vstack((design[~test], penalty))
+        rhs = np.r_[target[~test], np.zeros(len(penalty))]
+        beta = np.linalg.lstsq(matrix, rhs, rcond=None)[0]
+        return design[test] @ beta - target[test]
+
+    odd = residual(lines % 2 == 1)
+    even = residual(lines % 2 == 0)
+    errors = dict(odd=odd, even=even, pooled=np.r_[odd, even],
+                  single=np.concatenate([residual(lines == k) for k in np.unique(lines)]),
+                  gap=residual(abs(lines - 5676) <= 1))
+    return pd.DataFrame([(name, len(e), np.sqrt(np.mean(e**2))) for name, e in errors.items()],
+                        columns=["split", "samples", "rmse_nt"])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=HERE / "output")
     parser.add_argument("--refinement", type=int, default=1)
     parser.add_argument("--order", type=int, default=6)
+    parser.add_argument("--background-only", action="store_true", help="Fit the regional background without geological sources")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     samples = pd.read_csv(HERE / "samples.csv")
+    if args.background_only:
+        control = background_control(samples)
+        control.to_csv(args.out / "control.csv", index=False)
+        print(control.to_string(index=False))
+        return
     section = pd.read_csv(HERE / "section.csv")
     models = json.loads((HERE / "models.json").read_text())
     train = samples.line % 2 == 0

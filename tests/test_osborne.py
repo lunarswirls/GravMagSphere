@@ -14,6 +14,12 @@ spec.loader.exec_module(osborne)
 
 
 class OsborneTests(unittest.TestCase):
+    def test_background_control_matches_saved_splits(self):
+        samples = pd.read_csv(osborne.HERE / "samples.csv")
+        expected = pd.read_csv(osborne.HERE / "results/control.csv")
+        actual = osborne.background_control(samples)
+        pd.testing.assert_frame_equal(actual, expected, rtol=1e-10)
+
     def test_strike_weights(self):
         for w in (0, .2, .4, .6, .75):
             for refinement in (1, 2):

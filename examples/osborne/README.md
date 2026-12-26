@@ -9,6 +9,12 @@ PYTHONPATH=src python examples/osborne/plot_osborne.py
 
 The example evaluates nine saved solutions using the spherical volume kernel. It writes scores.csv, profiles.csv and the two versions of Figure 4 to examples/osborne/output. Both commands accept the same optional --out directory. For a convergence check, run the first command with --refinement 2 --out /tmp/osborne-fine or --order 10 --out /tmp/osborne-order10.
 
+## Regional background control
+
+Run `PYTHONPATH=src python examples/osborne/osborne.py --background-only` to write `output/control.csv` without evaluating the geological models. The same `--out` option applies.
+
+[control.csv](results/control.csv) gives the regional-only RMSEs in nT using the [Osborne survey subset](samples.csv). The script fits an unpenalized plane and 81 penalized Gaussian coefficients independently within each training split. Single-line and alternating-split scores pool squared errors over withheld samples. The gap covers lines 5675–5677.
+
 ## Interpretation
 
 The five even traverses supplied the fit. The six odd traverses are withheld. Every model uses the same four section polygons, the same observation positions and the same regional plane basis. Magnetization is represented by a central vector per domain. For a taper width w, the sum of three nested prisms of lengths (1 − w)L, L and (1 + w)L, each with a third of that vector, is equivalent to the weighted, disjoint cells in strike_intervals. The integral of relative magnetization over distance normalized by L equals one. This construction keeps the local section fixed while varying how much the ends contribute.
