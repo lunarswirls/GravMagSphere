@@ -38,6 +38,7 @@ class DiagnosticsLayoutTests(unittest.TestCase):
     def test_entrypoint_help_outside_repository(self):
         runner = runpy.run_path(str(DIAGNOSTICS / "run.py"))
         scripts = [DIAGNOSTICS / "run.py", DIAGNOSTICS / "native_high_degree/native_high_degree.py",
+                   DIAGNOSTICS / "native_high_degree/cluster_high_degree.py",
                    DIAGNOSTICS / "ravat_l2resl1/run.py"]
         scripts.extend(DIAGNOSTICS / group / name for group, jobs in runner["GROUPS"].items()
                        for name, *_ in jobs)
