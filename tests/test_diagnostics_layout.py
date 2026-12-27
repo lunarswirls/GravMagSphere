@@ -1,8 +1,10 @@
 """Check diagnostic entry points and solver settings without running a solver."""
 
+import csv
 import os
 from pathlib import Path
 import runpy
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -35,6 +37,55 @@ class DiagnosticsLayoutTests(unittest.TestCase):
                 self.assertEqual(call.kwargs["cwd"], ROOT)
                 self.assertIn("harmonic_validation", call.args[0][1])
 
+    def test_manuscript_preview_and_execution(self):
+        runner = runpy.run_path(str(DIAGNOSTICS / "run.py"))
+        with patch.object(sys, "argv", ["run.py", "manuscript"]), patch("subprocess.run") as execute, \
+                patch("builtins.print") as output, patch.dict(os.environ, {}, clear=True):
+            runner["main"]()
+            execute.assert_not_called()
+            preview = [call.args[0] for call in output.call_args_list[1:]]
+            sys.argv.append("--run")
+            execute.return_value.returncode = 0
+            runner["main"]()
+        commands = [call.args[0] for call in execute.call_args_list]
+        self.assertEqual(preview, [shlex.join(command) for command in commands])
+        for call in execute.call_args_list:
+            command = call.args[0]
+            if command[1] != "-m":
+                self.assertTrue((ROOT / command[1]).is_file())
+            self.assertEqual(call.kwargs["cwd"], ROOT)
+            env = call.kwargs["env"]
+            self.assertEqual(env["PYTHONPATH"], str(ROOT / "src"))
+            self.assertEqual(env["OMP_NUM_THREADS"], "4" if command[1] == "examples/synthetic_inversion.py" else "8")
+        flags = [arg for command in commands for arg in command if arg.startswith("--")]
+        self.assertLess(flags.index("--resolution"), flags.index("--underflow"))
+        for study in ("resolution", "curvature", "ambiguity"):
+            self.assertLess(flags.index("--" + study), flags.index("--plot-" + study))
+            self.assertTrue(any(command[-2:] == ["--plot-" + study, "new"] for command in commands))
+        self.assertFalse(any("osborne" in arg.lower() for cmd in commands for arg in cmd))
+        self.assertEqual(runner["EXTRA_GROUPS"]["osborne"],
+                         [[("examples/osborne/osborne.py", "--background-only")]])
+        self.assertTrue(any(command[-2:] == ["--trials", "20"] for command in commands))
+        self.assertTrue(any("--demo" in command and command[-1].endswith("/manuscript_synthetic")
+                            for command in commands))
+        self.assertFalse(any("native_high_degree" in command[1] for command in commands))
+        self.assertFalse(any("qiu_chen_2020_magnetic" in arg or "magnetic_tesseroids" in arg
+                             for command in commands for arg in command))
+        # Broad test discovery would also run the follow-up paper's magnetic tests.
+        self.assertEqual([cmd[1:] for cmd in commands if cmd[1] == "-m"],
+                         [["-m", "unittest", "discover", "-s", "tests", "-p", "test_schmidt.py"]])
+
+    def test_manuscript_skips_stale_products_after_failed_sweep(self):
+        runner = runpy.run_path(str(DIAGNOSTICS / "run.py"))
+        with patch.object(sys, "argv", ["run.py", "--run", "manuscript"]), \
+                patch("subprocess.run") as execute, patch("builtins.print"):
+            execute.side_effect = lambda cmd, **kwargs: subprocess.CompletedProcess(cmd, int("--resolution" in cmd))
+            with self.assertRaisesRegex(SystemExit, "--resolution"):
+                runner["main"]()
+        commands = [call.args[0] for call in execute.call_args_list]
+        self.assertFalse(any("--underflow" in cmd or "--plot-resolution" in cmd for cmd in commands))
+        self.assertTrue(any("--plot-curvature" in cmd for cmd in commands))
+
     def test_entrypoint_help_outside_repository(self):
         runner = runpy.run_path(str(DIAGNOSTICS / "run.py"))
         scripts = [DIAGNOSTICS / "run.py", DIAGNOSTICS / "native_high_degree/native_high_degree.py",
@@ -51,6 +102,17 @@ class DiagnosticsLayoutTests(unittest.TestCase):
                                             env=environment, capture_output=True, text=True, timeout=30)
                     self.assertEqual(result.returncode, 0, result.stderr)
                     self.assertIn("usage:", result.stdout.lower())
+
+    def test_underflow_audit_covers_resolution_sweep(self):
+        def cases(path):
+            with path.open() as stream:
+                return [(row["case"], row["height_km"], row["degree"], row["mesh"], row["sampling"])
+                        for row in csv.DictReader(stream)]
+
+        sweep = cases(DIAGNOSTICS / "solver_convergence/results/errors.csv")
+        audit = cases(DIAGNOSTICS / "harmonic_validation/results/audit.csv")
+        self.assertEqual(len(set(sweep)), 303)
+        self.assertCountEqual(sweep, audit)
 
     def test_degree_sweep_disables_automatic_adjustment(self):
         benchmark = runpy.run_path(str(DIAGNOSTICS / "performance/diagnostic_fortran.py"))

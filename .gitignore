@@ -19,6 +19,8 @@ __pycache__/
 /examples/gravmag_sphere_dipole_grid_fit
 
 /diagnostics/*/output/
+/diagnostics/*/results/
+/examples/results/
 /examples/.mplconfig/
 /diagnostics/.mplconfig/
 /examples/output/synthetic_inversion/
@@ -43,3 +45,4 @@ tests/test_variable_order_magnetic.py
 /data/Ravat_etal_2020/*.dat
 /data/Ravat_etal_2020/comparison_outputs
 /data/lp9hz_gradient/output/
+/data/lp9hz_gradient/results/

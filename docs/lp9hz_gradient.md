@@ -1,11 +1,13 @@
 # Whole-mission 9 Hz gradient inversion onto a spherical dipole grid
 
-> **Adopted model (2026-12-10): full end-to-end run** (`data/lp9hz_gradient/run_full.py`,
+> **Manuscript validation** uses [nested whole-pass fits](../data/lp9hz_gradient/README.md#manuscript-validation). The historical model below used all passes to estimate drift before assigning test passes. Its scores are exploratory.
+>
+> **Historical Reiner Gamma model (2026-12-10)** (`data/lp9hz_gradient/run_full.py`,
 > wake passes only; output `data/lp9hz_gradient/output/reiner_gamma_full/`).
 >
 > * **Setup:** sparse phase-space atoms with every data weight (including
 >   three drift classes) searched in the same run.
-> * **Test score (11 untouched passes, own split):** 0.803 nT (Br 0.469 /
+> * **Score (11 passes excluded from the final fit):** 0.803 nT (Br 0.469 /
 >   Bθ 1.028 / Bφ 0.811), against 0.827 for dipoles. Quiet passes 0.741 nT.
 > * **Striping:** background index about 1.0.
 > * **Full write-up:** `data/lp9hz_gradient/README.md`.

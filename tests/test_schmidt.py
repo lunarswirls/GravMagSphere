@@ -91,6 +91,23 @@ class schmidt_tests(unittest.TestCase):
         self.assertGreater(abs(reference[0]),.01)
         self.compare('underflow_recovery',actual,reference,2e-10,degree=degree,order=order)
 
+    def test_polar_gauss_node_recovers_after_unrepresentable_seed(self):
+        # First latitude of each affected manuscript grid.  The sectoral
+        # function rounds to zero, but higher degrees of that order survive.
+        for degree, order in [(180, 173), (360, 149), (720, 131), (1440, 117)]:
+            with self.subTest(degree=degree, order=order):
+                theta = np.zeros(degree + 1)
+                self.library.native_nodes_probe(degree + 1, theta, np.zeros_like(theta))
+                seed = jacobi_reference(order, order, theta[0], precision=120)
+                self.assertEqual(seed[0], 0.)
+                expected = jacobi_reference(degree, order, theta[0], precision=120)
+                actual = np.zeros(3)
+                self.library.native_selected_probe(degree, order, theta[0], actual)
+                self.assertTrue(np.all(expected != 0.))
+                # The degree-180 value is subnormal. Allow two rounding units.
+                np.testing.assert_allclose(actual, expected, rtol=2e-11,
+                                           atol=2*np.nextafter(0., 1.))
+
     def test_extreme_polar_angles_keep_scaled_seeds_finite(self):
         for theta in (1e-100,1e-300):
             for order in (0,1,2,64,256):

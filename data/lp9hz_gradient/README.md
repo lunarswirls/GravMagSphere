@@ -1,4 +1,24 @@
-# Whole-mission 9 Hz LP gradient inversion at Reiner Gamma
+# Lunar Prospector regional inversions
+
+## Manuscript validation
+
+[validate_passes.py](validate_passes.py) and [plot_pass_validation.py](plot_pass_validation.py) reproduce the three-region comparison. Run from the repository root with the usual Python environment and gfortran.
+
+```sh
+python diagnostics/run.py --run lunar
+```
+
+The regional inputs are the derived wake-only `dataset_9hz.csv` and matching JSON files under `output/reiner_gamma_crosstrack/`, `output/abel_full/`, and `output/rima_sirsalis_full/`. The raw telemetry and regional observation files are external inputs. The validation reads only the observations and their metadata. It ignores fitted solutions, drift estimates and prior quality assignments.
+
+* Rank passes with at least 30 samples and at least half the pass below 25 km by median low-altitude longitude. Assign successive ranks to five interleaved folds. Each of the 132 qualifying passes is scored once. Withhold the entire pass and all its pairs, including higher segments. Other passes always enter training.
+* Sum disjoint training blocks with a unit component standard deviation and variance two for differences. Give each populated altitude band (0, 25, 60, 100, 250 km edges) equal weight within each data type. Normalize by training row counts. Remove the constant and linear Cartesian background separately on each pass for vector rows. Score unadjusted differences with both endpoints below 25 km.
+* Select a vector-to-difference weight of 0.01, 0.1 or 1 and a common grid penalty multiplier of 0.001, 0.01 or 0.1 (squared in the normal equations). Minimize the mean of four inner-fold vector MSEs, each averaging per-pass MSE. Both models share these data weights. The grid penalties constrain surface radial power and east-west gradients.
+* Use a nominal 15 km spacing at 5 km depth. For the sparse fit, use the four default wavelengths with tau0 = 1 and beta = -1. Let u be the RMS of the training quadratic coefficients divided by their prior scales. Use strength 4u, smoothing 0.05u and at most ten reweightings. The diagnostic uses a common tuning rule and does not establish an optimum for each representation.
+* Each regional directory in `output/nested/` contains the split, input SHA-256, selected parameters, pass-level squared errors and all-pass map. The final row of each parameter table uses fivefold selection for mapping alone. Compare with [archived results](results/nested/summary.csv). The vector control is the detrended data, and the difference control predicts zero. The equal-pass score takes the square root after averaging the pass MSEs. The pooled score weights these by row count.
+
+## Historical Reiner Gamma experiments
+
+The earlier `run_full.py` and `plot_lunar_inversions.py` results below characterize exploratory models. The preliminary drift fit used measurements from the full region before splitting passes. References to untouched tests in that experiment mean exclusion from the final fit only. Use the nested results above for predictive claims.
 
 The [Reiner Gamma solution](run_full.py) uses 224 Lunar Prospector wake passes.
 At 18.7 km altitude, the [field maps](replot_maps_combined.py) show a peak of

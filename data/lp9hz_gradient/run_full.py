@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Full adopted Reiner Gamma pipeline, end to end, nightside (wake) passes only.
+"""Historical Reiner Gamma pipeline for nightside (wake) passes.
+
+The preliminary drift fit sees all passes. Use validate_passes.py for validation.
 
 1. Wake-only 9 Hz regional dataset (cached; --rebuild rescans the archive).
 2. Preliminary dipole fit (quick weight search) -> per-pass IMF drift.
-3. Drift-stratified split (untouched test passes) with three drift classes.
+3. Drift-stratified split (exploratory test passes) with three drift classes.
 4. Full dipole weight search: bands, vector/gradient, components, drift-class
    weights, alpha_l2 and the cross-track penalty.
 5. Sparse phase-space atoms with those data weights: tau0 x beta grid, then the
