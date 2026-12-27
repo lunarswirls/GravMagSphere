@@ -37,6 +37,18 @@ The survey, fitted dipoles and predicted fields are in `examples/output/syntheti
 
 The shell solver measures depth from the lowest observation, so this run uses 15 km (5 km altitude plus 10 km burial). The two empty arguments select default CSV filenames.
 
+## Magnetic block ambiguity
+
+Use the optional finite-block experiment in [synthetic_inversion.py](synthetic_inversion.py) to compare fits with one and two training altitudes. The 80 km grid is reserved for prediction. Results and figures go to `examples/output/synthetic_inversion/`.
+
+```sh
+PYTHONPATH=src python examples/synthetic_inversion.py --plot-ambiguity archive
+PYTHONPATH=src OMP_NUM_THREADS=4 python examples/synthetic_inversion.py --ambiguity
+PYTHONPATH=src python examples/synthetic_inversion.py --plot-ambiguity new
+```
+
+[fits.csv](results/fits.csv) retains all 110 least-squares fits. Modes A through D successively fit five geometry parameters, add amplitude, replace amplitude with a free Cartesian vector, then add thickness. E uses D with track offsets and noise for seeds 41–50. The profile fixes successive thicknesses for seed 41. The top training height is 20 km for one grid and 40 km for two. Training RMSE uses the data supplied to the optimizer. Test RMSE uses the noise-free 80 km grid. Both pool all Cartesian components. For E select the smallest training RMSE per seed and survey among converged starts. The moment error uses the vector norm and exact spherical volume. Status is SciPy's least_squares termination code.
+
 ## Predict the Osborne airborne anomaly
 
 [Osborne ironstones](osborne/README.md) compares a uniform extrusion with tapered magnetization along strike. Reevaluate the saved fits at 602 survey positions, inspect withheld flight lines and check mesh convergence.
