@@ -104,19 +104,21 @@ def scale_tau(table, tau0, beta, reference_km=100.0):
     return tau0 * (table["wavelength_km"].to_numpy() / reference_km) ** beta
 
 
-def solve_dual(matrix, rhs, phi, variances):
+def solve_dual(matrix, rhs, phi, variances, *, covariance_fn=None):
     """Minimize m'Mm - 2b'm + sum(c^2 / v) with m = Phi c; returns (m, c)."""
-    covariance = (phi * variances) @ phi.T
+    covariance = (phi * variances) @ phi.T if covariance_fn is None else covariance_fn(variances)
     system = matrix @ covariance
     system[np.diag_indices_from(system)] += 1.0
     y = scipy.linalg.solve(system, rhs, check_finite=False)
     return covariance @ y, variances * (phi.T @ y)
 
 
-def solve_sparse(matrix, rhs, phi, tau, strength, epsilon, *, initial, iterations=10, tolerance=1e-3):
+def solve_sparse(matrix, rhs, phi, tau, strength, epsilon, *, initial, iterations=10, tolerance=1e-3,
+                 covariance_fn=None):
     """Smooth-L1 on c/tau: minimize m'Mm - 2b'm + 2 s sum sqrt((c/tau)^2 + eps^2), by IRLS.
 
     Each step minimizes the quadratic majorizer, so the objective never increases.
+    An optional covariance_fn(v) must evaluate Phi diag(v) Phi.T for the same frame.
     """
     c = np.asarray(initial, float).copy()
     history = []
@@ -124,7 +126,7 @@ def solve_sparse(matrix, rhs, phi, tau, strength, epsilon, *, initial, iteration
     for iteration in range(iterations):
         u = c / tau
         variances = tau**2 * np.sqrt(u**2 + epsilon**2) / strength
-        updated, c = solve_dual(matrix, rhs, phi, variances)
+        updated, c = solve_dual(matrix, rhs, phi, variances, covariance_fn=covariance_fn)
         objective = float(updated @ matrix @ updated - 2 * rhs @ updated
                           + 2 * strength * np.sum(np.sqrt((c / tau) ** 2 + epsilon**2)))
         change = np.inf if model is None else np.linalg.norm(updated - model) / max(np.linalg.norm(updated), 1e-30)

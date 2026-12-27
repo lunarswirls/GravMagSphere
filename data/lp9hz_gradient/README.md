@@ -2,28 +2,42 @@
 
 ## Manuscript validation
 
-[validate_passes.py](validate_passes.py) and [plot_pass_validation.py](plot_pass_validation.py) reproduce the Reiner Gamma inversion, withheld-overflight scores and Lunar Vertex target profiles. Run from the repository root with the usual Python environment and gfortran.
+Run the Reiner Gamma analysis from the repository root with the usual Python environment and gfortran.
 
 ```sh
 python diagnostics/run.py --run lunar
 ```
 
-The inputs are the derived wake-only `dataset_9hz.csv` and matching JSON file under `output/reiner_gamma_crosstrack/`. The raw telemetry and regional observation files are external inputs. The validation reads only the observations and their metadata. It ignores fitted solutions, drift estimates and prior quality assignments.
+[validate_passes.py](validate_passes.py) assigns complete overflights to folds. [nested_inversion.py](nested_inversion.py) fits the 10 km model from [run_full.py](run_full.py) with new screening, drift estimation and parameter searches inside the training splits. [plot_pass_validation.py](plot_pass_validation.py) checks the scored overflights and plots the separate fits to all data. The only required observations are the wake-only `dataset_9hz.csv` and matching JSON under `output/reiner_gamma_crosstrack/`. Neither the historical solution nor its drift or weight files are inputs.
 
-* Use the original `pass_id` for continuous segments separated by gaps greater than 60 s. At Reiner Gamma, gaps between segments range from 63 to 149 s within a crossing and start at 6,393 s between crossings. Assign a new `overflight_id` after a gap greater than one hour. Recheck that separation before applying the same rule to other surveys.
-* Rank overflights with at least 30 samples below 25 km and at least half of all samples below that altitude by median low-altitude longitude. Assign successive ranks to five interleaved folds. Withhold all segments of an overflight together at every altitude during both parameter selection and evaluation. Ineligible overflights always enter training. At Reiner Gamma, 49 of 218 overflights qualify for scoring.
-* Sum disjoint training blocks with a unit component standard deviation and variance two for differences. Give each populated altitude band (0, 25, 60, 100, 250 km edges) equal weight within each data type. Normalize by training row counts. Remove a constant and linear Cartesian background separately for each segment. Form differences within segments and score them without detrending when both endpoints lie below 25 km.
-* Select a vector-to-difference weight of 0.01, 0.1 or 1 and a common grid penalty multiplier of 0.001, 0.01 or 0.1 (squared in the normal equations). Minimize the mean of four inner-fold vector MSEs, each averaging per-pass MSE. Both models share these data weights. The grid penalties constrain surface radial power and east-west gradients.
-* Use a nominal 15 km spacing at 5 km depth. For the sparse fit, use the four default wavelengths with tau0 = 1 and beta = -1. Let u be the RMS of the training quadratic coefficients divided by their prior scales. Use strength 4u, smoothing 0.05u and at most ten reweightings. The diagnostic uses a common tuning rule and does not establish an optimum for each representation.
-* The `output/nested/reiner_gamma_crosstrack/` directory contains the segment-to-overflight assignments and folds in `split.csv`, the input SHA-256 and selected parameters in `parameters.csv`, overflight errors in `errors.csv` and an all-pass map. The final parameter row uses fivefold selection for the map and profiles. Compare `output/nested/summary.csv` with the [archived Reiner Gamma scores](results/nested/reiner_gamma_crosstrack/summary.csv). The vector control is the detrended data, and the difference control predicts zero. Pool squared errors across all scored samples within an overflight before averaging the overflight MSEs and taking the square root (`equal_pass`). The pooled score weights these MSEs by sample count.
-* The separate fits to all overflights provide Cartesian moments in A m² and source coordinates in km in `all_pass_moments.npz`. The sparse map at 20 km, track coordinates and lowest observation altitude are in `map.npz`. The figure is written to `output/nested/reiner_gamma_inversion.pdf`.
-* The [nominal Lunar Vertex target](https://doi.org/10.53480/dme4-z828) is at 7.585°N, 301.275°E. The file `target_profile.csv` gives radial, southward and eastward components and field magnitude in nT for both fits every 0.1 km above the 1,737.4 km reference sphere. These samples hold longitude and latitude fixed. Predictions below 17.28 km are extrapolations.
+The full calculation took about 76 minutes on a 64 GiB system. Runtime depends on the BLAS implementation, available memory and processor. To continue a matching interrupted run from completed splits, use
 
-Other regional experiments remain archived. Use an explicit region argument to `validate_passes.py` to rerun an individual historical region. The manuscript figure always uses Reiner Gamma.
+```sh
+python data/lp9hz_gradient/validate_passes.py --resume
+python data/lp9hz_gradient/plot_pass_validation.py
+```
+
+### Validation design
+
+1. Retain the original `pass_id` for detrending and differencing within continuous segments. A gap longer than 60 s ends a segment. A gap longer than one hour starts a new overflight. At Reiner Gamma, gaps within overflights range from 63 to 149 s and gaps between overflights start at 6,393 s. Check this separation before applying the rule elsewhere.
+2. Of 218 overflights, 49 have at least 30 samples and at least half their samples below 25 km. Assign them cyclically to five folds by median low-altitude longitude. Keep all other overflights in training. Each outer test excludes every sample and difference on the corresponding overflights at all altitudes. The four remaining folds provide inner validation. Drift does not enter the split.
+3. For each distinct training set, use 1,459 dipoles at 5 km depth and nominal 10 km spacing. Project out a constant and linear Cartesian trend per segment. Form local vector differences over 5 ± 0.3 s. Use nominal variances of 1 and 2 nT² for vector and difference components. At both the preliminary and weighted stages, fit the neutral grid model on training rows only. Within each altitude band, component and observable, reject training residuals more than 4.5 scaled median absolute deviations from the median. Repeat the external field projection with the retained rows.
+4. Tune the preliminary grid within the available training folds using a neutral candidate, 16 Latin hypercube trials and up to 20 bounded Nelder–Mead evaluations. Estimate the magnitude of the fitted background slope for each training segment. Split these slopes into sample-weighted thirds within each altitude band (edges 0, 25, 60, 100, 250 km). A difference takes the larger class of its endpoints. Each inner training set has its own preliminary search, drift estimates, cutoffs and masks. Reuse preliminary results only for identical sets of excluded folds.
+5. Search weighted grid models using a neutral candidate, 32 Latin hypercube trials and up to 60 refinement evaluations. Optimize the relative weights of bands, components, vectors versus differences, and drift classes, and the surface radial power and east-west penalties. Divide each group weight by its retained training row count. The objective averages detrended vector component MSE within overflights, then over overflights within folds, then over folds.
+6. Transfer the selected data weights to the localized Gaussian and Gabor basis (27,324 coefficients, wavelengths 30, 50, 100 and 200 km). Select the quadratic prior over tau0 = 1, 3.1623, 10 and beta = −1.5, −1, −0.5. Compute the RMS normalized coefficient amplitude u separately from each training fit. Compare the best quadratic fit with sparse penalties of 2u, 4u and 8u, smoothing 0.05u. Allow ten reweightings for selection and thirty for refitting. A zero strength in the output denotes a selected quadratic solution.
+7. Score all withheld vectors below 25 km after fitting a constant and a linear trend to each segment's residuals. Score undetrended differences with both endpoints below 25 km. Use no screening or drift weighting in the scores. The controls are the detrended observations and a zero difference prediction. Report the square root of the mean of the per-overflight MSEs (`equal_pass`) and the same statistic weighted by sample count (`pooled`).
+8. Separately repeat selection with all five folds, then fit every overflight for mapping and altitude profiles. The [nominal Lunar Vertex target](https://doi.org/10.53480/dme4-z828) is at 7.585°N, 301.275°E. Evaluate the field along a radius at 0.1 km intervals above the 1,737.4 km sphere. The profiles are extrapolations below 17.28 km.
+
+### Outputs
+
+The new results are in `output/nested_weighted/`. Compare with the [saved scores](results/nested_weighted/summary.csv). The previous 15 km validation remains in `output/nested/` and the original exploratory run remains in `output/reiner_gamma_full/`.
+
+* `summary.csv` and `reiner_gamma_inversion.pdf` contain the validation summary and figure. The regional subdirectory contains `inputs.json`, `split.csv`, `errors.csv`, `parameters.csv`, `all_pass_moments.npz` (Cartesian moments in A m² and source coordinates in km), `map.npz` and `target_profile.csv` (radial, southward and eastward components and magnitude in nT).
+* In `search/`, the digits after `omit_` are the excluded fold IDs. The prefix `all` denotes the fit to all overflights. The files record training screens, preliminary searches, drift estimates, class assignments, grid and localized prior searches, and refit moments. Checkpoints use solver units of 10¹² A m². Only single-omission checkpoints contribute to reported test scores.
 
 ## Historical Reiner Gamma experiments
 
-The earlier `run_full.py` and `plot_lunar_inversions.py` results below characterize exploratory models. The preliminary drift fit used measurements from the full region before splitting passes. References to untouched tests in that experiment mean exclusion from the final fit only. Use the nested results above for predictive claims.
+The earlier `run_full.py` and `plot_lunar_inversions.py` results below characterize exploratory models. The historical 0.803 nT error on 11 segments and the new 0.971 nT error on 49 overflights use different holdouts and scoring rules. The preliminary drift fit used measurements from the full region before splitting passes. References to untouched tests in that experiment mean exclusion from the final fit only. Use the nested results above for predictive claims.
 
 The [Reiner Gamma solution](run_full.py) uses 224 Lunar Prospector wake passes.
 At 18.7 km altitude, the [field maps](replot_maps_combined.py) show a peak of

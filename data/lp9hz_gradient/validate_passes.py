@@ -1,5 +1,6 @@
-"""Nested whole-pass validation. No pilot solutions, quality tables or cached weights."""
-from itertools import combinations, product
+"""Nested overflight validation of the historical drift-weighted dipole and Gabor models."""
+import argparse
+from itertools import combinations
 from pathlib import Path
 import sys
 import hashlib
@@ -11,9 +12,9 @@ import pandas as pd
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "src"))
 from gravmagpy import load_regional_9hz_dataset, spherical_to_cartesian, surface_maps
-from gravmagpy.gradient_dipole import (MOMENT_UNIT_AM2, NormalEquations,
-    predict_local, prepare_multialtitude_data, sphere_dipole_grid)
-from gravmagpy.phase_space import build_atoms, scale_tau, solve_dual, solve_sparse
+from gravmagpy.gradient_dipole import (MOMENT_UNIT_AM2, predict_local, prepare_multialtitude_data,
+                                       sphere_dipole_grid)
+from nested_inversion import AtomFrame, Experiment, tag
 
 MANUSCRIPT_REGION = "Reiner Gamma"
 # Nominal Lunar Vertex target in degrees north and east.
@@ -21,9 +22,8 @@ TARGET_LAT, TARGET_LON = 7.585, 301.275
 REGIONS = {"Reiner Gamma": ("reiner_gamma_crosstrack", (296, 1, 308, 14)),
            "Abel": ("abel_full", (81, -41, 95, -27)),
            "Rima Sirsalis": ("rima_sirsalis_full", (296, -17, 309, -3))}
-OUT = HERE / "output" / "nested"
+OUT = HERE / "output" / "nested_weighted"
 FOLDS = tuple(range(5))
-CANDIDATES = list(product((0.01, 0.1, 1.), (0.001, 0.01, 0.1)))
 
 
 def overflight_ids(table):
@@ -51,49 +51,6 @@ def partition(table):
     return flights.map(dict(zip(lon.index, np.arange(len(lon)) % len(FOLDS)))).fillna(-1).to_numpy(int)
 
 
-def training(system, exclude):
-    # The extra bucket holds the training-only passes. Sum disjoint blocks so
-    # even floating-point roundoff of excluded targets cannot affect a solve.
-    blocks = []
-    for kind in (0, 1):
-        a, b = np.zeros_like(system.regularization), np.zeros(system.nparam)
-        for group in range(kind, 2 * system.nbands, 2):
-            rows = [entry for (fold, g), entry in system.folds.items() if g == group and fold not in exclude]
-            if rows:
-                count = sum(row[3] for row in rows)
-                for matrix, rhs, _, _ in rows:
-                    a += matrix / count
-                    b += rhs / count
-        blocks.append((a, b))
-    return blocks
-
-
-def equations(blocks, ratio):
-    (av, bv), (ag, bg) = blocks
-    return ag + ratio * av, bg + ratio * bv
-
-
-def fit_grid(system, a, b, alpha):
-    return system.solve_l2(a + alpha**2 * system.crosstrack, b, alpha)
-
-
-def errors(system, fold, model, diff=False):
-    idx, rows, y = (system.eval_gradient if diff else system.eval_vector)[fold]
-    passes = system.data["overflight_id"][system.data["pairs"][idx, 0] if diff else idx]
-    r = y if model is None else y - np.einsum("icp,p->ic", rows, model)
-    return pd.Series(np.mean(r**2, axis=1)).groupby(passes).agg(["size", "mean"])
-
-
-def select(system, excluded):
-    blocks = training(system, excluded)
-    scores = {f: [] for f in excluded}
-    for ratio, alpha in CANDIDATES:
-        m = fit_grid(system, *equations(blocks, ratio), alpha)
-        for f in excluded:
-            scores[f].append(errors(system, f, m)["mean"].mean())
-    return scores
-
-
 def fold_data(obs, fold):
     d = prepare_multialtitude_data(obs, fold_override=fold)
     # prepare_multialtitude_data sorts by segment and time before making pairs.
@@ -103,21 +60,17 @@ def fold_data(obs, fold):
     d["overflight_id"] = flights.to_numpy()
     if not np.all(d["sample_fold"][d["pairs"]] == d["pair_fold"][:, None]):
         raise ValueError("A pair crosses folds")
-    # Preserve the evaluation masks. Store the always-training rows separately.
-    d["n_folds"] = len(FOLDS) + 1
-    for key in ("sample_fold", "pair_fold"):
-        d[key][d[key] == -1] = len(FOLDS)
     return d
 
 
-def target_profile(grid, dense, sparse):
+def target_profile(grid, dense, atoms):
     """Sample both all-pass solutions along a radius through the nominal target."""
     altitude = np.linspace(0, 30, 301)
     lat = np.full_like(altitude, TARGET_LAT)
     lon = np.full_like(altitude, TARGET_LON)
     xyz = spherical_to_cartesian(lat, lon, grid["radius_km"] + altitude)
     result = pd.DataFrame(dict(altitude_km=altitude, latitude_deg=lat, longitude_deg=lon))
-    for label, model in (("grid", dense), ("sparse", sparse)):
+    for label, model in (("grid", dense), ("atoms", atoms)):
         field = predict_local(xyz, grid, model)
         for component, values in zip(("br", "btheta", "bphi"), field.T):
             result[f"{label}_{component}_nt"] = values
@@ -125,7 +78,7 @@ def target_profile(grid, dense, sparse):
     return result
 
 
-def validate(name):
+def validate(name, resume=False):
     folder, bounds = REGIONS[name]
     path = HERE / "output" / folder / "dataset_9hz.csv"
     obs = load_regional_9hz_dataset(path)
@@ -135,57 +88,81 @@ def validate(name):
         raise ValueError("Expected wake-only observations")
     fold = partition(t)
     dest = OUT / folder
-    dest.mkdir(parents=True, exist_ok=True)
+    search = dest / "search"
+    search.mkdir(parents=True, exist_ok=True)
+    inputs = [path, path.with_suffix(".json"), Path(__file__), HERE / "nested_inversion.py",
+              *(HERE.parents[1] / "src/gravmagpy" / f for f in ("gradient_dipole.py", "phase_space.py", "lp9hz.py"))]
+    fingerprint = {f.name: hashlib.sha256(f.read_bytes()).hexdigest() for f in inputs}
+    manifest = dest / "inputs.json"
+    if resume and (not manifest.exists() or json.loads(manifest.read_text()) != fingerprint):
+        raise ValueError("Cannot resume after an input or solver change")
+    if not resume:
+        # Invalidate old checkpoints before creating a new search.
+        (search / "completed.json").write_text("[]")
+        manifest.write_text(json.dumps(fingerprint, indent=2))
+    checkpoints = search / "completed.json"
+    done = json.loads(checkpoints.read_text())
+
+    def mark(key):
+        done.append(key)
+        tmp = checkpoints.with_suffix(".tmp")
+        tmp.write_text(json.dumps(done))
+        tmp.replace(checkpoints)
+
     d = fold_data(obs, fold)
     split = t.assign(overflight_id=overflight_ids(t), fold=fold)
     split.groupby("pass_id").agg(overflight_id=("overflight_id", "first"), fold=("fold", "first"),
         samples=("fold", "size"), longitude=("lon_deg", "median")).to_csv(dest / "split.csv")
-    grid = sphere_dipole_grid(bounds, spacing_km=15, depth_km=5)
+    grid = sphere_dipole_grid(bounds, spacing_km=10, depth_km=5)
     print(name, len(t), len(grid["source_xyz_km"]), split.loc[fold >= 0].overflight_id.nunique(), flush=True)
-    system = NormalEquations(d, grid, component_groups=False, chunk_samples=1400)
-    print("Accumulated", flush=True)
-    # A model excluding (i,j) may validate on j within outer fold i and vice versa.
-    cv = {ex: select(system, ex) for ex in combinations(FOLDS, 2)}
-    phi, atoms = build_atoms(grid)
-    tau = scale_tau(atoms, 1., -1.)
-    scores, params, single = [], [], {}
-    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    experiment = Experiment(obs, fold, d, grid, search, FOLDS)
+    # A pilot is shared only when the entire set of training observations is identical.
+    for count in (2, 1, 0):
+        for ex in combinations(FOLDS, count):
+            key = tag(ex) + "_drift"
+            if key not in done:
+                experiment.pilot(ex)
+                mark(key)
+    frame = AtomFrame(grid)
+    scores, params = [], []
     for test in (*FOLDS, None):
-        inner = [f for f in FOLDS if f != test]
-        validation = [single[f] if test is None else cv[tuple(sorted((test, f)))][f] for f in inner]
-        ratio, alpha = CANDIDATES[np.argmin(np.mean(validation, axis=0))]
-        if test is not None:
-            single[test] = select(system, (test,))[test]  # only for the all-pass map
-        a, b = equations(training(system, [test]), ratio)
-        m = fit_grid(system, a, b, alpha)
-        _, initial = solve_dual(a, b, phi, tau**2)
-        unit = np.sqrt(np.mean((initial / tau)**2))
-        sparse, _, history = solve_sparse(a, b, phi, tau, 4 * unit, 0.05 * unit, initial=initial)
-        print(name, test, ratio, alpha, len(history), flush=True)
-        params.append(dict(test=test, ratio=ratio, alpha=alpha, unit=unit, iterations=len(history),
-                           sources=len(m)//3, sha256=digest))
+        ex = () if test is None else (test,)
+        key = tag(ex) + "_fit"
+        checkpoint = search / f"{key}.npz"
+        if key in done:
+            with np.load(checkpoint) as cache:
+                m, atoms = cache["grid"], cache["atoms"]
+                selected = json.loads(cache["settings"].item())
+        else:
+            m, atoms, selected = experiment.fit(ex, frame)
+            np.savez(checkpoint, grid=m, atoms=atoms, settings=json.dumps(selected))
+            mark(key)
+        params.append(dict(test=test, sources=len(m)//3, sha256=fingerprint[path.name], **selected))
         if test is None:
             break
         for diff in (False, True):
-            for label, model in (("background", None), ("grid", m), ("sparse", sparse)):
-                e = errors(system, test, model, diff)
-                scores.append(e.rename_axis("overflight_id").reset_index().assign(
-                    fold=test, kind="difference" if diff else "vector", model=label, region=name))
+            for label, model in (("background", None), ("grid", m), ("atoms", atoms)):
+                e = experiment.scores[test].errors(model, diff)
+                scores.append(e.assign(fold=test, kind="difference" if diff else "vector", model=label, region=name))
     pd.concat(scores).to_csv(dest / "errors.csv", index=False)
     pd.DataFrame(params).to_csv(dest / "parameters.csv", index=False)
     shape = ((bounds[3]-bounds[1])*10+1, (bounds[2]-bounds[0])*10+1)
     maps = surface_maps(dict(grid=grid, source_xyz_km=grid["source_xyz_km"],
-        moments=sparse.reshape(-1, 3)*MOMENT_UNIT_AM2), bounds=bounds, shape=shape, altitudes_km=(20,))
+        moments=atoms.reshape(-1, 3)*MOMENT_UNIT_AM2), bounds=bounds, shape=shape, altitudes_km=(20,))
     tracks = t.loc[(fold >= 0) & (t.altitude_km < 25)]
     np.savez(dest / "map.npz", tracks=tracks[["lon_deg", "lat_deg", "pass_id"]].to_numpy(),
              minimum_altitude_km=t.altitude_km.min(), **maps)
     if name == MANUSCRIPT_REGION:
         np.savez(dest / "all_pass_moments.npz", source_xyz_km=grid["source_xyz_km"],
                  grid_am2=m.reshape(-1, 3)*MOMENT_UNIT_AM2,
-                 sparse_am2=sparse.reshape(-1, 3)*MOMENT_UNIT_AM2)
-        target_profile(grid, m, sparse).to_csv(dest / "target_profile.csv", index=False)
+                 atoms_am2=atoms.reshape(-1, 3)*MOMENT_UNIT_AM2)
+        target_profile(grid, m, atoms).to_csv(dest / "target_profile.csv", index=False)
 
 
 if __name__ == "__main__":
-    for region in sys.argv[1:] or (MANUSCRIPT_REGION,):
-        validate(region)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("regions", nargs="*")
+    parser.add_argument("--resume", action="store_true", help="reuse completed splits from the same run")
+    args = parser.parse_args()
+    for region in args.regions or (MANUSCRIPT_REGION,):
+        validate(region, resume=args.resume)

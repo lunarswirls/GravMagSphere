@@ -1,6 +1,8 @@
 """Regression tests for the publication experiments, without the mission data."""
 from pathlib import Path
 import sys
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 import unittest
 import numpy as np
 import pandas as pd
@@ -8,6 +10,9 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "data/lp9hz_gradient"))
 import validate_passes as v
+import nested_inversion as nested
+from gravmagpy.gradient_dipole import NormalEquations
+from gravmagpy.phase_space import solve_dual
 from gravmagpy import spherical_to_cartesian
 
 
@@ -19,8 +24,8 @@ class PublicationTests(unittest.TestCase):
         # Axial field in nT for a moment of 10^12 A m^2, distance in km.
         axial = 2e5/(profile.altitude_km + 5)**3
         np.testing.assert_allclose(profile.grid_br_nt, axial)
-        np.testing.assert_allclose(profile.sparse_br_nt, -2*axial)
-        np.testing.assert_allclose(profile.sparse_total_nt, 2*axial)
+        np.testing.assert_allclose(profile.atoms_br_nt, -2*axial)
+        np.testing.assert_allclose(profile.atoms_total_nt, 2*axial)
         np.testing.assert_allclose(profile.grid_bphi_nt, 0, atol=1e-8)
 
     def test_fragmented_overflight_is_one_scoring_unit(self):
@@ -61,27 +66,59 @@ class PublicationTests(unittest.TestCase):
         y = np.random.default_rng(42).normal(size=xyz.shape)
         fold = v.partition(t)
         np.testing.assert_array_equal(fold[::40], [0,1,2,3,4,0,1,2,3,4,-1])
-        grid = v.sphere_dipole_grid((1, 1, 2, 2), spacing_km=15)
+        grid = v.sphere_dipole_grid((1, 1, 2, 2), spacing_km=10)
+        frame = nested.AtomFrame(grid)
 
         def fit(field):
-            d = v.fold_data(dict(xyz_km=xyz, field_nt=field, table=t), fold)
-            system = v.NormalEquations(d, grid, component_groups=False)
-            self.assertEqual(len(system.eval_vector[0][0]), 64)
-            self.assertEqual(len(system.eval_gradient[0][0]), 49)
-            self.assertEqual(v.errors(system, 0, None)["size"].tolist(), [32, 32])
-            self.assertEqual(v.errors(system, 0, None, diff=True)["size"].tolist(), [22, 27])
-            scores = [v.select(system, (0, f))[f] for f in (1, 2, 3, 4)]
-            ratio, alpha = v.CANDIDATES[np.argmin(np.mean(scores, axis=0))]
-            matrix, rhs = v.equations(v.training(system, [0]), ratio)
-            m = v.fit_grid(system, matrix, rhs, alpha)
-            return scores, m, v.errors(system, 0, m)["mean"].sum()
+            obs = dict(xyz_km=xyz, field_nt=field, table=t)
+            d = v.fold_data(obs, fold)
+            with TemporaryDirectory() as tmp, patch.object(nested.Experiment, "log"):
+                dest = Path(tmp)
+                exp = nested.Experiment(obs, fold, d, grid, dest)
+                score = exp.scores[0]
+                self.assertEqual(score.errors(None)["size"].tolist(), [32, 32])
+                self.assertEqual(score.errors(None, diff=True)["size"].tolist(), [22, 27])
+                for ex in [(0, f) for f in (1, 2, 3, 4)] + [(0,)]:
+                    exp.pilot(ex, budget=(2, 1))
+                    drift = pd.read_csv(dest / (nested.tag(ex) + "_drift.csv"))
+                    self.assertEqual(set(drift.pass_id), set(segments[~np.isin(fold, ex)]))
+                m, atoms, params = exp.fit((0,), frame, budget=(2, 1), iterations=2)
+                record = {path.name: pd.read_csv(path).drop(columns="seconds", errors="ignore")
+                          for path in dest.glob("*.csv")}
+                return record, m, atoms, params, score.errors(m)["mean"].sum()
 
         before = fit(y)
         y[fold == 0] *= 10000
         after = fit(y)
-        np.testing.assert_array_equal(before[0], after[0])
-        np.testing.assert_array_equal(before[1], after[1])
-        self.assertGreater(after[2], before[2]*100)
+        for key in before[0]:
+            pd.testing.assert_frame_equal(before[0][key], after[0][key], check_exact=True)
+        for k in (1, 2):
+            np.testing.assert_array_equal(before[k], after[k])
+        self.assertEqual(before[3], after[3])
+        self.assertGreater(after[4], before[4]*100)
+
+    def test_packed_equations_match_dense_historical_solver(self):
+        passes = np.repeat(np.arange(6), 40)
+        t = pd.DataFrame(dict(pass_id=passes, tt2000_ns=np.arange(len(passes))*10**9,
+                              lon_deg=1+passes/10, altitude_km=18))
+        xyz = spherical_to_cartesian(1+np.arange(len(t))%40/40, t.lon_deg, 1755.4)
+        obs = dict(xyz_km=xyz, field_nt=np.random.default_rng(42).normal(size=xyz.shape), table=t)
+        d = nested.training_data(obs, passes, (0,), pd.Series(range(5), index=range(1, 6)))
+        grid = v.sphere_dipole_grid((1, 1, 2, 2), spacing_km=10)
+        weights = dict(band=[1, 1, 1, 1], type=[.1, 1], component=[1, .7, .2], quality=[1, .5, .3],
+                       alpha_l2=0.01, alpha_crosstrack=0.05)
+        packed = nested.TrainingEquations(d, grid, chunk_samples=64).pack()
+        dense = NormalEquations(d, grid, chunk_samples=64)
+        a, b = dense.assemble(weights)
+        x, y = packed.assemble(weights)
+        np.testing.assert_allclose(x, a, rtol=1e-10, atol=1e-12)
+        np.testing.assert_allclose(y, b, rtol=1e-10, atol=1e-12)
+        frame = nested.AtomFrame(grid)
+        var = np.linspace(.1, 2, len(frame.table))
+        np.testing.assert_allclose(frame.covariance(var), (frame.phi*var) @ frame.phi.T, atol=1e-12)
+        for u, w in zip(solve_dual(a, b, frame.phi, var),
+                        solve_dual(x, y, frame.phi, var, covariance_fn=frame.covariance)):
+            np.testing.assert_allclose(u, w, atol=1e-9)
 
     def test_nested_observation_grids(self):
         results = ROOT / "diagnostics/solver_convergence/results"

@@ -26,7 +26,8 @@ def main():
     if segments.groupby("overflight_id").fold.nunique().gt(1).any():
         raise ValueError(f"{name}: overflight spans multiple folds")
     split = segments.groupby("overflight_id").fold.first()
-    if set(errors.region) != {name} or errors.groupby(["kind", "model"]).ngroups != 6:
+    if set(errors.region) != {name} or set(zip(errors.kind, errors.model)) != {
+            (kind, model) for kind in ("vector", "difference") for model in ("background", "grid", "atoms")}:
         raise ValueError("Expected both observables for the control and both fits")
     for _, group in errors.groupby(["kind", "model"]):
         if (set(group.overflight_id) != set(split.index[split >= 0])
@@ -38,8 +39,8 @@ def main():
     with np.load(dest / "map.npz") as archive:
         maps = dict(archive)
     profile = pd.read_csv(dest / "target_profile.csv")
-    fig, (ax, section) = plt.subplots(1, 2, figsize=(8.6, 4.25), layout="constrained",
-                                      gridspec_kw={"width_ratios": [1, 1.04]})
+    fig, (ax, section, radial) = plt.subplots(1, 3, figsize=(10.2, 3.9), layout="constrained",
+                                              gridspec_kw={"width_ratios": [1, 0.79, 0.77]})
     lon, lat = maps["lon_deg"], maps["lat_deg"]
     if maps["total_20km"].max() > 45:
         raise ValueError("Field exceeds the color limit")
@@ -62,13 +63,23 @@ def main():
     section.axhspan(0, maps["minimum_altitude_km"].item(), color="#e9eef3", zorder=0)
     section.axhline(20, color="0.5", ls=":", lw=1.1)
     section.plot(profile.grid_total_nt, profile.altitude_km, color="#1166a4", lw=2.3, label="Grid")
-    section.plot(profile.sparse_total_nt, profile.altitude_km, color="firebrick", ls="--",
-                 lw=2.1, label="Sparse")
-    section.set(xscale="log", xlim=(10, 1500), ylim=(0, 30), xlabel="Field magnitude (nT)",
+    section.plot(profile.atoms_total_nt, profile.altitude_km, color="firebrick", ls="--",
+                 lw=2.1, label="Localized")
+    limits = profile[["grid_total_nt", "atoms_total_nt"]].to_numpy()
+    section.set(xscale="log", xlim=(min(10, 0.9*limits.min()), max(350, 1.10*limits.max())),
+                ylim=(0, 30), xlabel="Field magnitude (nT)",
                 ylabel="Altitude (km)")
-    section.set_xticks([10, 20, 50, 100, 200, 500, 1000], labels=["10", "20", "50", "100", "200", "500", "1000"])
+    section.set_xticks([10, 20, 50, 100, 200], labels=["10", "20", "50", "100", "200"])
     section.legend(loc="upper right", frameon=False)
-    for panel in (ax, section):
+    radial.set_title("(c)  Near-surface field", loc="left", fontsize=11, weight="bold")
+    low = profile[profile.altitude_km <= 5.]
+    radial.set_facecolor("#e9eef3")
+    radial.axvline(0, color="0.4", ls=":", lw=1.1)
+    radial.plot(low.grid_br_nt, low.altitude_km, color="#1166a4", lw=2.3)
+    radial.plot(low.atoms_br_nt, low.altitude_km, color="firebrick", ls="--", lw=2.1)
+    radial.set(ylim=(0, 5), xlabel="Radial field (nT)", ylabel="Altitude (km)")
+    radial.xaxis.set_major_locator(matplotlib.ticker.MaxNLocator(5))
+    for panel in (ax, section, radial):
         panel.tick_params(labelsize=9)
     for ext in ("pdf", "png"):
         fig.savefig(OUT / f"reiner_gamma_inversion.{ext}", dpi=300)
