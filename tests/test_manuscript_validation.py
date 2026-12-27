@@ -12,13 +12,50 @@ from gravmagpy import spherical_to_cartesian
 
 
 class PublicationTests(unittest.TestCase):
+    def test_radial_profile_of_axial_dipole(self):
+        radial = spherical_to_cartesian([v.TARGET_LAT], [v.TARGET_LON], 1.)[0]
+        grid = dict(radius_km=1737.4, source_xyz_km=1732.4*radial[None, :])
+        profile = v.target_profile(grid, radial, -2*radial)
+        # Axial field in nT for a moment of 10^12 A m^2, distance in km.
+        axial = 2e5/(profile.altitude_km + 5)**3
+        np.testing.assert_allclose(profile.grid_br_nt, axial)
+        np.testing.assert_allclose(profile.sparse_br_nt, -2*axial)
+        np.testing.assert_allclose(profile.sparse_total_nt, 2*axial)
+        np.testing.assert_allclose(profile.grid_bphi_nt, 0, atol=1e-8)
+
+    def test_fragmented_overflight_is_one_scoring_unit(self):
+        # Two short pieces qualify only when their samples are counted together.
+        ids = np.repeat(np.arange(6), [15, 17, 35, 35, 35, 35])
+        sec = np.arange(len(ids)) + np.choose(ids, [0, 100, 7200, 14400, 21600, 28800])
+        t = pd.DataFrame(dict(pass_id=ids, tt2000_ns=sec*10**9, lon_deg=ids, altitude_km=18))
+        t = t.sample(frac=1, random_state=5).reset_index(drop=True)
+        fold = v.partition(t).copy()
+        np.testing.assert_array_equal(fold, np.maximum(t.pass_id - 1, 0))
+        xyz = spherical_to_cartesian(1+t.pass_id/40, t.lon_deg, 1755.4)
+        obs = dict(xyz_km=xyz, field_nt=np.ones_like(xyz), table=t)
+        d = v.fold_data(obs, fold)
+        self.assertEqual(len(np.unique(d["overflight_id"])), 5)
+        self.assertEqual(len(np.unique(d["pass_id"])), 6)
+        left, right = d["pairs"].T
+        np.testing.assert_array_equal(d["pass_id"][left], d["pass_id"][right])
+        fold[t.pass_id == 0] = -1
+        with self.assertRaisesRegex(ValueError, "overflight crosses folds"):
+            v.fold_data(obs, fold)
+        fold[t.pass_id == 0] = 2
+        with self.assertRaisesRegex(ValueError, "overflight crosses folds"):
+            v.fold_data(obs, fold)
+
     def test_outer_fold_cannot_affect_inner_scores_or_solution(self):
         # Each qualifying pass straddles the height cutoff. The last pass is
         # entirely training-only, including its pairs.
         passes = np.repeat(np.arange(11), 40)
         seconds = np.tile(np.arange(40), 11)
         h = np.where((passes == 10) | (seconds >= 32), 35, 18)
-        t = pd.DataFrame(dict(pass_id=passes, tt2000_ns=(passes*100+seconds)*10**9,
+        # Split the first overflight after six samples. Its short fragment
+        # must also be withheld, despite failing eligibility on its own.
+        fragment = (passes == 0) & (seconds >= 6)
+        segments = np.where(passes == 0, fragment.astype(int), passes + 1)
+        t = pd.DataFrame(dict(pass_id=segments, tt2000_ns=(passes*7200+seconds+90*fragment)*10**9,
                               lon_deg=1+passes/10, altitude_km=h))
         xyz = spherical_to_cartesian(1+seconds/40, t.lon_deg, h+1737.4)
         y = np.random.default_rng(42).normal(size=xyz.shape)
@@ -30,7 +67,9 @@ class PublicationTests(unittest.TestCase):
             d = v.fold_data(dict(xyz_km=xyz, field_nt=field, table=t), fold)
             system = v.NormalEquations(d, grid, component_groups=False)
             self.assertEqual(len(system.eval_vector[0][0]), 64)
-            self.assertEqual(len(system.eval_gradient[0][0]), 54)
+            self.assertEqual(len(system.eval_gradient[0][0]), 49)
+            self.assertEqual(v.errors(system, 0, None)["size"].tolist(), [32, 32])
+            self.assertEqual(v.errors(system, 0, None, diff=True)["size"].tolist(), [22, 27])
             scores = [v.select(system, (0, f))[f] for f in (1, 2, 3, 4)]
             ratio, alpha = v.CANDIDATES[np.argmin(np.mean(scores, axis=0))]
             matrix, rhs = v.equations(v.training(system, [0]), ratio)
