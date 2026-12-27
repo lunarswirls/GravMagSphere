@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gravmagpy"
-version = "2026.9.22"
+version = "2026.12.27"
 description = "Python frontend for the GravMagSphere magnetic and gravity solver and inversion toolkit"
 readme = "README.md"
 requires-python = ">=3.13,<4"
