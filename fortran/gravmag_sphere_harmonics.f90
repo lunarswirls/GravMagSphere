@@ -81,6 +81,7 @@ contains
     real(real64), intent(inout) :: previous(:,:), current(:,:)
     integer(int32), intent(inout) :: powers(:)
     real(real64) :: next(size(st),3), denominator, alpha, beta, largest
+    real(real64) :: pole, offset, ratio, carry, delta(3)
     integer(int32) :: i
     denominator = real(l-m,real64)*real(l+m,real64)
     alpha = real(2*l-1,real64)/sqrt(denominator)
@@ -88,9 +89,24 @@ contains
     next(:,1) = alpha*ct*current(:,1)-beta*previous(:,1)
     next(:,2) = alpha*(ct*current(:,2)-st*current(:,1))-beta*previous(:,2)
     next(:,3) = alpha*ct*current(:,3)-beta*previous(:,3)
-    previous = current
-    current = next
     do i=1, size(st)
+      if (abs(st(i)) < 1.e-3_real64) then
+        ! Near either pole store D_l = P_l - pole*sqrt((l+m)/(l-m))*P_(l-1)
+        ! in previous. This avoids losing the small change between degrees.
+        ! The carry vanishes on the first step. Differentiate the same update
+        ! for column 2 and evaluate cos(theta)-pole without subtraction.
+        pole = sign(1.0_real64,ct(i))
+        offset = -pole*st(i)*st(i)/(1.0_real64+abs(ct(i)))
+        ratio = pole*sqrt(real(l+m,real64)/real(l-m,real64))
+        carry = pole*real(l-m-1,real64)/sqrt(denominator)
+        delta = carry*previous(i,:) + alpha*offset*current(i,:)
+        delta(2) = delta(2) - alpha*st(i)*current(i,1)
+        previous(i,:) = delta
+        current(i,:) = ratio*current(i,:) + delta
+      else
+        previous(i,:) = current(i,:)
+        current(i,:) = next(i,:)
+      end if
       largest = max(maxval(abs(previous(i,:))), maxval(abs(current(i,:))))
       if (largest > scale_high) then
         previous(i,:) = scale(previous(i,:), -scale_step)

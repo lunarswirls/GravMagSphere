@@ -8,6 +8,10 @@ PYTHONPATH=src python examples/python_models.py
 
 Open `examples/figs/python_models/field.png` to see the result. The input deck and numeric field are in `examples/output/python_models/`.
 
+## Fit a solid or a layer of monopoles
+
+[Equivalent magnetic sources](equivalent_sources/README.md) shows how to fit cuboids, cylinders, annular segments and bounded monopoles to synthetic or measured data.
+
 ## Recover a dipping dike from gravity
 
 [gravity_dike.py](gravity_dike.py) fits 4,000 density contrasts to a synthetic gravity survey. The independent rectangular-prism observations, noise and survey split are generated locally. The complete [gravity inversion guide](../docs/gravity_inversion.md) describes the parameters and output files.

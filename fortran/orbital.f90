@@ -245,4 +245,123 @@ contains
     end function radial
   end subroutine gravity_kernel
 
+  subroutine solid_field(nobs, nq, xyz, shape, mag, nodes, weights, field) bind(c, name="solid_field")
+    ! Uniform vertical extrusion in local east, north, up. Integrate the
+    ! magnetic surface charge on the vertical sides analytically in z.
+    ! Its x and y columns determine the whole field tensor by symmetry and
+    ! div B = 0. Only a 1-D integral around the footprint remains.
+    integer(c_int), value :: nobs, nq
+    real(c_double), intent(in) :: xyz(3,nobs), shape(6), mag(3), nodes(nq), weights(nq)
+    real(c_double), intent(out) :: field(3,nobs)
+    real(c_double), parameter :: pi = acos(-1.0_c_double)
+    real(c_double) :: a, b, half_h, phi, span, x, y, z, bottom, top, radius, jump
+    real(c_double) :: tensor(3,2), p(2), q(2), xy
+    integer :: i
+    logical :: inside
+
+    ! shape: rectangular flag, half widths or inner/outer radii, height, start, span (rad)
+    a = shape(2)
+    b = shape(3)
+    half_h = shape(4)/2
+    phi = shape(5)
+    span = shape(6)
+    do i = 1, nobs
+      x = xyz(1,i)
+      y = xyz(2,i)
+      z = xyz(3,i)
+      bottom = z + half_h
+      top = z - half_h
+      tensor = 0
+      if (shape(1) > 0) then
+        inside = abs(x) < a .and. abs(y) < b
+        call edge([a,-b], [a,b])
+        call edge([a,b], [-a,b])
+        call edge([-a,b], [-a,-b])
+        call edge([-a,-b], [a,-b])
+      else
+        radius = hypot(x,y)
+        inside = radius >= a .and. radius < b
+        call arc(b, phi, span)
+        if (a > 0) call arc(a, phi+span, -span)
+        if (span < 2*pi) then
+          inside = inside .and. modulo(atan2(y,x)-phi, 2*pi) < span
+          p = [cos(phi), sin(phi)]
+          q = [cos(phi+span), sin(phi+span)]
+          call edge(a*p, b*p)
+          call edge(b*q, a*q)
+        end if
+      end if
+      ! Trace of the H tensor is -4*pi in the body and zero outside.
+      ! Convert H to B/mu0 by adding M inside. At a cap take the mean.
+      jump = 0
+      if (inside .and. abs(z) < half_h) jump = 4*pi
+      if (inside .and. abs(z) == half_h) jump = 2*pi
+      xy = (tensor(1,2)+tensor(2,1))/2
+      field(1,i) = (tensor(1,1)+jump)*mag(1) + xy*mag(2) + tensor(3,1)*mag(3)
+      field(2,i) = xy*mag(1) + (tensor(2,2)+jump)*mag(2) + tensor(3,2)*mag(3)
+      field(3,i) = dot_product(tensor(3,:),mag(:2)) - (tensor(1,1)+tensor(2,2))*mag(3)
+    end do
+  contains
+    subroutine accumulate(dx, dy, nx, ny)
+      ! (nx,ny) is outward normal times weighted arc length.
+      real(c_double), intent(in) :: dx, dy, nx, ny
+      real(c_double) :: r2, rb, rt, k, v(3)
+      r2 = dx*dx + dy*dy
+      rb = sqrt(r2 + bottom**2)
+      rt = sqrt(r2 + top**2)
+      if (bottom*top > 0) then
+        ! Rationalize the difference even directly above a side.
+        k = 2*z*shape(4)/(rb*rt*(bottom*rt + top*rb))
+      else
+        k = (bottom/rb - top/rt)/r2
+      end if
+      v = [k*dx, k*dy, 2*z*shape(4)/(rb*rt*(rb+rt))]
+      tensor(:,1) = tensor(:,1) + nx*v
+      tensor(:,2) = tensor(:,2) + ny*v
+    end subroutine
+
+    logical function refine(mid, length)
+      ! Resolve close encounters with the side without oversampling distant edges.
+      real(c_double), intent(in) :: mid(2), length
+      real(c_double) :: distance2
+      distance2 = (x-mid(1))**2 + (y-mid(2))**2 + max(0.0_c_double, abs(z)-half_h)**2
+      refine = length**2 > distance2 .and. length > 1e-12_c_double*max(a,b)
+    end function
+
+    recursive subroutine edge(first, last)
+      real(c_double), intent(in) :: first(2), last(2)
+      real(c_double) :: mid(2), delta(2), point(2)
+      integer :: j
+      mid = (first+last)/2
+      delta = (last-first)/2
+      if (refine(mid, 2*hypot(delta(1),delta(2)))) then
+        call edge(first, mid)
+        call edge(mid, last)
+      else
+        do j = 1, nq
+          point = mid + nodes(j)*delta
+          call accumulate(x-point(1), y-point(2), delta(2)*weights(j), -delta(1)*weights(j))
+        end do
+      end if
+    end subroutine
+
+    recursive subroutine arc(r, start, angle)
+      real(c_double), intent(in) :: r, start, angle
+      real(c_double) :: mid, theta, point(2), w
+      integer :: j
+      mid = start + angle/2
+      if (abs(angle) > pi .or. refine(r*[cos(mid),sin(mid)], abs(r*angle))) then
+        call arc(r, start, angle/2)
+        call arc(r, mid, angle/2)
+      else
+        do j = 1, nq
+          theta = mid + nodes(j)*angle/2
+          point = r*[cos(theta),sin(theta)]
+          w = weights(j)*angle/2
+          call accumulate(x-point(1), y-point(2), point(1)*w, point(2)*w)
+        end do
+      end if
+    end subroutine
+  end subroutine solid_field
+
 end module gravmag_orbital
