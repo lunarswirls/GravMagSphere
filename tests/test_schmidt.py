@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 from scipy.special import roots_legendre
 from gravmagpy import block, sphere_model, run_sphere_model, spherical_to_cartesian
-from native_support import native_library, jacobi_reference, scipy_functions
+from native_support import native_library, jacobi_reference, checked_jacobi_reference, scipy_functions
 
 
 def coefficient_order(degree):
@@ -71,6 +71,26 @@ class schmidt_tests(unittest.TestCase):
                     reference=jacobi_reference(degree,m,theta)
                     for index,name in enumerate(('legendre','colatitude_derivative','azimuthal_quotient')):
                         self.compare(name,actual[index:index+1],reference[index:index+1],2e-10,degree=degree,order=m,theta=theta)
+
+    def test_polar_recurrence_at_index_limit(self):
+        for theta in (1e-7, np.pi-1e-7):
+            for m in (0, 1, 2):
+                with self.subTest(theta=theta, order=m):
+                    actual = np.zeros(3)
+                    self.library.native_selected_probe(46339, m, theta, actual)
+                    reference = jacobi_reference(46339, m, theta)
+                    np.testing.assert_allclose(actual, reference, rtol=2e-11, atol=1e-18)
+
+    def test_high_order_jacobi_reference(self):
+        # A finite Jacobi polynomial for which mpmath's hypergeometric
+        # summation can exhaust its working precision.
+        for m in (3733, 4816):
+            reference, changes = checked_jacobi_reference(11200, m, np.pi/6)
+            self.assertTrue(np.all(changes < 1e-25))
+            self.assertTrue(np.any(changes > 0))
+            actual = np.zeros(3)
+            self.library.native_selected_probe(11200, m, np.pi/6, actual)
+            np.testing.assert_allclose(actual, reference, rtol=2e-9, atol=2e-9)
 
     def test_native_fft_against_numpy(self):
         random=np.random.default_rng(271019)

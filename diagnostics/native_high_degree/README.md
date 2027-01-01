@@ -29,3 +29,21 @@ Each `degree_*` directory preserves source input cards, predictions, analytical 
 `process_peak_mib` is the worker's lifetime peak RSS. `child_peak_mib` is its largest child-process peak. They are not a simultaneous process-tree sum. Reported timings are single executions, not repeated performance distributions. The native functions and transforms also have independent regression checks in `tests/test_schmidt.py`. The source checksums in this directory identify the evaluated implementation. The manuscript package also contains the complete source snapshot.
 
 ![Accuracy and runtime](native_high_degree.png)
+
+## Strong scaling at degree 10,000
+
+[thread_scaling.sbatch](thread_scaling.sbatch) runs the full validation on one
+Kebnekaise Zen4 node. Submit from the checkout root with
+`sbatch -A ACCOUNT diagnostics/native_high_degree/thread_scaling.sbatch`.
+The [driver](thread_scaling.py) rotates the order of 16, 32, 64 and 128 threads
+over three repeats. Each trial uses a nested subset of the allocated CPUs,
+the same random coefficients, and the same executable. A failed accuracy
+check stops the experiment. The Slurm time limit covers all twelve trials.
+
+Each job writes to `diagnostics/native_high_degree/output/scaling_<job-id>/`.
+`trials.csv` records total wall time, individual stage times, relative errors
+and peak process memory. `medians.csv` is refreshed after each complete round.
+Speedup is the 16-thread median divided by the median for the given thread
+count. Relative efficiency is that speedup multiplied by 16 and divided by
+the thread count. The total includes worker startup and reference checks, so
+it can exceed the sum of the three stage times.

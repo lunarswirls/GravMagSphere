@@ -22,6 +22,8 @@ if sys.argv[1:] in (['--help'],['-h']):
 # fix resource use before importing numerical libraries
 os.environ.setdefault('OMP_NUM_THREADS','8')
 os.environ['OPENBLAS_NUM_THREADS']='1'
+# Keep pandas/NumExpr independent of the Fortran OpenMP team size.
+os.environ['NUMEXPR_NUM_THREADS']='1'
 os.environ.setdefault('GRAVMAG_SPECTRAL_MAX_MIB','32768')
 os.environ['GRAVMAG_DIAGNOSTICS']='1'
 
@@ -36,7 +38,7 @@ import gravmagpy
 
 package=Path(gravmagpy.__file__).resolve().parents[2]
 sys.path.insert(0,str(package/'tests'))
-from native_support import native_library,jacobi_reference
+from native_support import native_library,checked_jacobi_reference
 
 destination=Path(os.environ.get('GRAVMAG_NATIVE_DESTINATION',root/'diagnostics/native_high_degree/output')).expanduser().resolve()
 destination.mkdir(parents=True,exist_ok=True)
@@ -112,17 +114,15 @@ if len(sys.argv)==2 and os.environ.get('GRAVMAG_NATIVE_WORKER')=='1':
     for l,m,theta in selections:
         actual=np.zeros(3)
         library.native_selected_probe(l,m,float(theta),actual)
-        reference=jacobi_reference(l,m,theta,80)
-        # precision doubling guards the independently evaluated reference itself
-        verified=jacobi_reference(l,m,theta,160)
+        reference,changes=checked_jacobi_reference(l,m,theta)
         for index,name in enumerate(('legendre','colatitude_derivative','azimuthal_quotient')):
             scaled=abs(actual[index]-reference[index])/max(1.,abs(reference[index]))
             relative=abs(actual[index]-reference[index])/abs(reference[index]) if reference[index]!=0 else np.nan
-            reference_change=abs(reference[index]-verified[index])/max(1.,abs(verified[index]))
+            reference_change=changes[index]
             high_precision.append({'degree':degree,'order':m,'theta_rad':theta,'quantity':name,
                                    'actual':actual[index],'reference':reference[index],
                                    'scaled_error':scaled,'relative_error':relative,'reference_change':reference_change})
-            if not np.isfinite(actual[index]) or scaled>2e-9 or reference_change>1e-25:
+            if not (scaled<=2e-9 and reference_change<=1e-25):
                 raise AssertionError(f'function check failed: {high_precision[-1]}')
     pd.DataFrame(high_precision).to_csv(run/'multiprecision.csv',index=False)
     print(f'degree {degree}: independent function checks passed',flush=True)

@@ -26,7 +26,8 @@ def settings():
 def measure(repeats):
     for cells, points, degree in settings():
         edges = np.linspace(-1, 1, cells + 1)
-        sources = equivalent_source_grid([2, 8], edges, edges, magnetization_a_m=[1, -2, 3],
+        sources = equivalent_source_grid(latitude_edges_deg=edges, longitude_edges_deg=edges,
+                                         depth_edges_km=[2, 8], magnetization_a_m=[1, -2, 3],
                                          mesh=dict(radial=2, latitude=4, longitude=4))
         axis = np.linspace(-3, 3, points)
         model = sphere_model(sources, latitude_deg=axis, longitude_deg=axis, altitude_km=30)

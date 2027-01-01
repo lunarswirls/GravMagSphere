@@ -41,25 +41,49 @@ def native_library():
     return library
 
 
-def jacobi_reference(l,m,theta,precision=80):
-    """evaluate an independent jacobi-polynomial identity in arbitrary precision"""
+def _symmetric_jacobi(n, m, x):
+    """Evaluate P_n^(m,m) without summing a cancelling hypergeometric series."""
+    if n == 0:
+        return mp.mpf(1)
+    previous, current = mp.mpf(1), (m+1)*x
+    for k in range(2, n+1):
+        j = k+m
+        previous, current = current, j*((2*j-1)*x*current - (j-1)*previous)/(k*(k+2*m))
+    return current
+
+
+def _jacobi_components(l,m,theta,precision):
+    """Keep the reference in arbitrary precision until the convergence check."""
     with mp.workdps(precision):
         angle = mp.mpf(float(theta))
         sine, cosine = mp.sin(angle), mp.cos(angle)
         n = l-m
         amplitude = mp.sqrt((2-int(m==0))*mp.factorial(l-m)/mp.factorial(l+m))
         amplitude *= mp.factorial(l+m)/(2**m*mp.factorial(l))
-        # parity avoids a poorly conditioned hypergeometric evaluation near the south pole
-        jacobi = (-1 if cosine<0 and n%2 else 1)*mp.jacobi(n,m,m,abs(cosine))
+        jacobi = _symmetric_jacobi(n, m, cosine)
         value = amplitude*sine**m*jacobi
         derivative = mp.mpf(0)
         if m:
             derivative = amplitude*m*sine**(m-1)*cosine*jacobi
         if n:
-            shifted = (-1 if cosine<0 and (n-1)%2 else 1)*mp.jacobi(n-1,m+1,m+1,abs(cosine))
+            shifted = _symmetric_jacobi(n-1, m+1, cosine)
             derivative -= amplitude*sine**(m+1)*mp.mpf(l+m+1)/2*shifted
-        quotient = value/sine if m else mp.mpf(0)
-        return np.array([float(value),float(derivative),float(quotient)])
+        quotient = amplitude*sine**(m-1)*jacobi if m else mp.mpf(0)
+        return value, derivative, quotient
+
+
+def jacobi_reference(l,m,theta,precision=80):
+    """Schmidt values from the Jacobi identity, rounded to binary64."""
+    return np.array(_jacobi_components(l,m,theta,precision), dtype=float)
+
+
+def checked_jacobi_reference(l, m, theta):
+    """Measure precision-doubling differences before rounding either result."""
+    low = _jacobi_components(l, m, theta, 80)
+    high = _jacobi_components(l, m, theta, 160)
+    with mp.workdps(160):
+        changes = [abs(a-b)/max(1,abs(b)) for a,b in zip(low, high)]
+    return np.array(high, dtype=float), np.array(changes, dtype=float)
 
 
 def scipy_functions(degree,theta):
