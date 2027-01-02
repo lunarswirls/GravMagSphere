@@ -1,0 +1,4 @@
+degree 1200: independent function checks passed
+degree 1200: full-bandwidth roundtrip passed in 0.566 s, relative error 3.356e-13
+degree 1200: gravity source passed in 1.090 s, relative error 3.508e-13
+degree 1200: magnetic source passed in 1.128 s, relative error 9.708e-13

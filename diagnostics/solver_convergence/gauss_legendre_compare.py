@@ -259,6 +259,53 @@ def run_resolution(out):
                 np.savez_compressed(out/f'{name}_{h}.npz', **fields)
 
 
+def plot_comparison(table, destination):
+    """draw the manuscript figure forward_comparison from the six-case results.csv"""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import pandas as pd
+
+    rows = pd.read_csv(table)
+    destination.mkdir(parents=True, exist_ok=True)
+    red, blue, green, purple = "#b83024", "#1571a6", "#07836c", "#8b5096"
+    plt.rcParams.update({"font.size": 9.5, "axes.spines.top": False, "axes.spines.right": False})
+    fig, (volume, harmonic) = plt.subplots(1, 2, figsize=(7.2, 2.45))
+    for case, label, color, marker in (
+            ("magnetic_block_surface", "Magnetic block at 0 km", red, "o"),
+            ("magnetic_block_orbital", "Magnetic block at 30 km", blue, "s"),
+            ("magnetic_concave_polygon_orbital", "Concave magnet at 30 km", green, "^"),
+            ("gravity_sloping_polygon_orbital", "Gravity triangle at 30 km", purple, "D")):
+        # one panel per dimension only; the order-8 subdivided run is reported separately
+        part = rows[(rows.case == case) & (rows.solver == "gauss_legendre") & ~rows.setting.str.contains("panels")]
+        order = part.setting.str.removeprefix("order_").astype(int)
+        volume.plot(order, part.relative_l2, color=color, marker=marker, lw=1.5, ms=4.5, label=label)
+    volume.set_xscale("log", base=2)
+    volume.set_xticks([4, 8, 16, 32, 64], ["4", "8", "16", "32", "64"])
+    volume.set(yscale="log", xlabel="Quadrature order", ylabel="Relative vector difference",
+               yticks=[1e-1, 1e-4, 1e-7, 1e-10, 1e-13])
+    volume.set_title("(a) Volume integration", loc="left", weight="bold", fontsize=11)
+    for case, label, color in (("magnetic_block_orbital", "Magnetic block at 30 km", blue),
+                               ("magnetic_block_far", "Magnetic block at 5000 km", red),
+                               ("gravity_block_far", "Gravity block at 5000 km", green)):
+        for series, style in (("spectral", dict(ls=":", marker="o", mfc="white", zorder=2)),
+                              ("spectral_schmidt", dict(ls="-", marker="s", zorder=3, label=label))):
+            part = rows[(rows.case == case) & (rows.series == series)]
+            degree = part.setting.str.removeprefix("degree_").astype(int)
+            harmonic.plot(degree, part.relative_l2, color=color, lw=1.5, ms=4.5, **style)
+    harmonic.set(yscale="log", xlabel="Maximum harmonic degree", xticks=[4, 8, 12, 16, 20, 24],
+                 yticks=[1e-1, 1e-3, 1e-5, 1e-7])
+    harmonic.set_title("(b) Harmonic representation", loc="left", weight="bold", fontsize=11)
+    for axis in (volume, harmonic):
+        axis.grid(alpha=0.25)
+        axis.legend(loc="upper center", bbox_to_anchor=(0.5, -0.27), fontsize=8.5)
+    fig.subplots_adjust(wspace=0.32)
+    for suffix in ("pdf", "png"):
+        fig.savefig(destination / f"forward_comparison.{suffix}", bbox_inches="tight", dpi=350)
+    plt.close(fig)
+
+
 def plot_resolution(table, destination):
     import matplotlib
     matplotlib.use("Agg")
@@ -304,7 +351,7 @@ def plot_resolution(table, destination):
         ax.set_title(f"({'def'[i]}) At 30 km", loc="left", fontsize=10)
     axes[0, 0].set_ylabel("Altitude (km)")
     axes[1, 0].set_ylabel("Vector error (%)")
-    axes[1, 0].legend(loc="lower left", handlelength=1.5)
+    axes[1, 0].legend(loc="lower left", handlelength=1.5, frameon=True, fancybox=True)
     destination.mkdir(parents=True, exist_ok=True)
     for suffix in ("pdf", "png"):
         fig.savefig(destination / f"finite_resolution.{suffix}", bbox_inches="tight", dpi=250)
@@ -318,6 +365,8 @@ if __name__ == "__main__":
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--resolution", action="store_true", help="Sweep Schmidt degree, altitude and source mesh")
     modes.add_argument("--plot-resolution", choices=("archive", "new"), help="Plot archived or newly computed results")
+    modes.add_argument("--plot-comparison", choices=("archive", "new"),
+                       help="Plot the six-case comparison (manuscript forward_comparison) from archived or new results")
     parser.add_argument("output_directory", nargs="?", type=Path, default=HERE / "output",
                         help="Default: diagnostics/solver_convergence/output")
     args = parser.parse_args()
@@ -327,5 +376,8 @@ if __name__ == "__main__":
     elif args.plot_resolution:
         source = HERE / "results" if args.plot_resolution == "archive" else output_dir / "resolution"
         plot_resolution(source / "errors.csv", output_dir / "figures")
+    elif args.plot_comparison:
+        source = HERE / "results" if args.plot_comparison == "archive" else output_dir
+        plot_comparison(source / "results.csv", output_dir / "figures")
     else:
         run_comparison(output_dir)

@@ -180,7 +180,7 @@ def plot_curvature(table, destination):
         ax.set_yticks([.1, 1, 10, 50], [".1", "1", "10", "50"])
         ax.grid(alpha=.2)
     axes[0].set_ylabel("Vector difference (%)")
-    fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center", ncol=4)
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center", ncol=4, frameon=True, fancybox=True)
     destination.mkdir(parents=True, exist_ok=True)
     for suffix in ("pdf", "png"):
         fig.savefig(destination / f"curvature.{suffix}", bbox_inches="tight", dpi=250)

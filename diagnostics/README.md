@@ -75,7 +75,7 @@ Use `--underflow` after the solver convergence resolution sweep to [audit the Sc
 
 The [archived measurements](performance/results/) retain the three individual times, settings, process peaks and error measures. The direct sweep increases horizontal resolution at one radial layer. The separate accuracy sweep refines all dimensions. The position sweep uses 1,000 masses, order 8 or Schmidt degree 24 on 128 cells. These workloads have different errors. Reference fields for costs use radial order 6 and angular orders 12 and 16, checked for relative agreement within 1e-7. The OpenMP sweep uses only the spectral executable. Speedup is the one-thread median divided by the current median, and efficiency divides speedup by thread count.
 
-Run the timings on an otherwise idle machine. The archived runs used a 16-core Apple M4 Max with 64 GiB of RAM, GNU Fortran 16.2.0 and macOS. Run the plotter without the flag to use the archive.
+Run the timings on an otherwise idle machine. The archived runs used a 16-core Apple M4 Max with 64 GiB of RAM, GNU Fortran 16.2.0 and macOS. Run the plotter without the flag to use the archive. The plotter also accepts a folder holding `forward.csv` and `inverse.csv`. The manuscript scaling figure uses the Kebnekaise run of 30 December 2026 (AMD EPYC 9754, GNU Fortran 14.2.0).
 
 ```sh
 python diagnostics/performance/benchmarks.py
@@ -120,6 +120,7 @@ Render the figures from archived tables without running any solvers.
 ```sh
 export PYTHONPATH=src
 python diagnostics/solver_convergence/gauss_legendre_compare.py --plot-resolution archive
+python diagnostics/solver_convergence/gauss_legendre_compare.py --plot-comparison archive
 python diagnostics/analytical_validation/analytical_fields.py --plot-curvature archive
 python examples/synthetic_inversion.py --plot-ambiguity archive
 ```
@@ -139,3 +140,20 @@ The reference run used macOS on Apple silicon, gfortran 16.2.0, Python 3.13.18, 
 ## Separate survey study
 
 Run the [Osborne background control](../examples/osborne/README.md#regional-background-control) independently with `python diagnostics/run.py --run osborne`. The geological models, survey samples and plotting code remain in the example directory.
+
+## Manuscript figures
+
+Each figure in the methodology manuscript has a generating script in this repository. The plotting commands read archived tables from the local `results/` or `output/` folders, which are not tracked by git. Rerun the compute step first where those tables are missing.
+
+| Figure | Script | Command |
+|---|---|---|
+| `spherical_geometry` | [docs/figures/draw_spherical_geometry.py](../docs/figures/draw_spherical_geometry.py) | `python docs/figures/draw_spherical_geometry.py` (no inputs) |
+| `scaling` | [performance/plot_benchmarks.py](performance/plot_benchmarks.py) | `python diagnostics/performance/plot_benchmarks.py` after `benchmarks.py` |
+| `finite_resolution` | [solver_convergence/gauss_legendre_compare.py](solver_convergence/gauss_legendre_compare.py) | `--plot-resolution archive` after `--resolution` |
+| `curvature` | [analytical_validation/analytical_fields.py](analytical_validation/analytical_fields.py) | `--plot-curvature archive` after `--curvature` |
+| `gravity_dike_4000` | [examples/plot_gravity_dike.py](../examples/plot_gravity_dike.py) | after `examples/gravity_dike.py`; the script writes `gravity_dike.pdf` |
+| `magnetic_ambiguity` | [examples/synthetic_inversion.py](../examples/synthetic_inversion.py) | `--plot-ambiguity archive` after `--ambiguity` |
+| `reiner_gamma_inversion` | [data/lp9hz_gradient/plot_pass_validation.py](../data/lp9hz_gradient/plot_pass_validation.py) | after `validate_passes.py` and `nested_inversion.py` |
+| `native_high_degree` (Figure S1) | [native_high_degree/plot_cluster_high_degree.py](native_high_degree/plot_cluster_high_degree.py) | reads the tracked `native_high_degree/cluster/` runs |
+| `forward_comparison` (Figure S2) | [solver_convergence/gauss_legendre_compare.py](solver_convergence/gauss_legendre_compare.py) | `--plot-comparison archive` after the default comparison run |
+| `synthetic_validation` (Figure S3) | [examples/synthetic_validation.py](../examples/synthetic_validation.py) | computes and plots in one step |

@@ -1,0 +1,4 @@
+degree 28000: independent function checks passed
+degree 28000: full-bandwidth roundtrip passed in 4766.843 s, relative error 9.451e-12
+degree 28000: gravity source passed in 3046.642 s, relative error 2.823e-11
+degree 28000: magnetic source passed in 2963.356 s, relative error 4.676e-11

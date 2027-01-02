@@ -1,0 +1,36 @@
+Body 1: block
+  Complexity check: body 1 classified as SIMPLE (vertices=4)
+  Source mesh cells (nlat,nlon,nr): 1, 1, 1
+  Cumulative source elements: 1
+Hybrid mode inactive. input_complex=F mode=0
+Single-body input detected; using the collective solver path.
+Native gauss-legendre/fourier grid: 26001 x 65536 degree=26000
+DIAG|spectral|meta|normalization_option=2
+DIAG|spectral|meta|normalization=schmidt_semi_normalized
+DIAG|spectral|meta|condon_shortley_phase=excluded
+DIAG|spectral|meta|algorithm=native_gauss_legendre_fourier
+DIAG|spectral|meta|recurrence=fukushima_extended_range_radix_2_512
+DIAG|spectral|meta|source_capacity=1024
+DIAG|spectral|meta|source_elements=1
+DIAG|spectral|meta|collective_bodies=1
+DIAG|spectral|meta|lmax_used=26000
+DIAG|spectral|meta|ntheta_fit=26001
+DIAG|spectral|meta|nphi_fit=65536
+DIAG|spectral|meta|reg_lambda_used=  0.0000E+00
+DIAG|spectral|meta|reg_power_used=   4.000
+DIAG|spectral|meta|joint_strength=   1.000
+DIAG|spectral|meta|weighted_residual_energy=  6.48443664E-28
+DIAG|spectral|meta|effective_degrees_of_freedom=  6.76052000E+08
+DIAG|spectral|memory|obs_arrays_mib=    0.001144
+DIAG|spectral|memory|source_arrays_mib=    0.054688
+DIAG|spectral|memory|solver_arrays_mib=49223.219662
+DIAG|spectral|memory|total_est_mib=49223.275494
+DIAG|spectral|time|obs_grid_s=    0.000004
+DIAG|spectral|time|source_mesh_s=    0.000022
+DIAG|spectral|time|fit_assembly_s=  679.931641
+DIAG|spectral|time|linear_solve_s=************
+DIAG|spectral|time|field_eval_s=  445.437500
+DIAG|spectral|time|hybrid_direct_eval_s=    0.000000
+DIAG|spectral|time|output_write_s=    0.000000
+DIAG|spectral|meta|hybrid_cells=0
+DIAG|spectral|time|body_total_s=************

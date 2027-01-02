@@ -1,0 +1,16 @@
+{
+  "degree": 20000,
+  "complete": true,
+  "elapsed_s": 3875.21009863,
+  "threads": "128",
+  "blas_threads": "1",
+  "python": "3.13.1",
+  "numpy": "2.4.3",
+  "scipy": "1.16.0",
+  "mpmath": "1.3.0",
+  "shtools_used": false,
+  "seed": 19122026,
+  "executable_sha256": "040f57467f42f90cd435f0778465978d238ba891f4690d70e8dc4d189bff944b",
+  "process_peak_mib": 29494.8671875,
+  "child_peak_mib": 29494.8671875
+}

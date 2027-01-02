@@ -1,0 +1,4 @@
+degree 4096: independent function checks passed
+degree 4096: full-bandwidth roundtrip passed in 11.547 s, relative error 1.382e-12
+degree 4096: gravity source passed in 15.428 s, relative error 2.449e-12
+degree 4096: magnetic source passed in 15.352 s, relative error 2.320e-12

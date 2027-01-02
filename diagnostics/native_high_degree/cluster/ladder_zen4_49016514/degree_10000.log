@@ -1,0 +1,4 @@
+degree 10000: independent function checks passed
+degree 10000: full-bandwidth roundtrip passed in 156.928 s, relative error 3.295e-12
+degree 10000: gravity source passed in 145.173 s, relative error 9.952e-12
+degree 10000: magnetic source passed in 145.330 s, relative error 9.291e-12

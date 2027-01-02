@@ -1,0 +1,4 @@
+degree 46339: independent function checks passed
+degree 46339: full-bandwidth roundtrip passed in 62546.956 s, relative error 1.592e-11
+degree 46339: gravity source passed in 29645.848 s, relative error 6.199e-11
+degree 46339: magnetic source passed in 29080.325 s, relative error 6.255e-11

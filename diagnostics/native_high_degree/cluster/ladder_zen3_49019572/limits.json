@@ -1,0 +1,42 @@
+{
+  "per_degree_timeout_s": 10800.0,
+  "workspace_limit_mib": 409600.0,
+  "threads": "128",
+  "physical_memory_gib": 1003.2100982666016,
+  "logical_cpus": 128,
+  "highest_completed_degree": 28000,
+  "definition": "complete independent function checks, full-bandwidth vector roundtrip, and both public source-field checks",
+  "shtools_used": false,
+  "attempts": [
+    {
+      "degree": 20000,
+      "status": "passed",
+      "elapsed_s": 3877.913478754,
+      "estimated_workspace_mib": 29203.429012298584
+    },
+    {
+      "degree": 22000,
+      "status": "passed",
+      "elapsed_s": 5132.944974695,
+      "estimated_workspace_mib": 35296.85857772827
+    },
+    {
+      "degree": 24000,
+      "status": "passed",
+      "elapsed_s": 6499.873118829,
+      "estimated_workspace_mib": 41970.12212753296
+    },
+    {
+      "degree": 26000,
+      "status": "passed",
+      "elapsed_s": 8320.324761831998,
+      "estimated_workspace_mib": 49223.21966171265
+    },
+    {
+      "degree": 28000,
+      "status": "passed",
+      "elapsed_s": 10791.899563714,
+      "estimated_workspace_mib": 57056.151180267334
+    }
+  ]
+}

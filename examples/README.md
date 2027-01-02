@@ -53,6 +53,14 @@ PYTHONPATH=src python examples/synthetic_inversion.py --plot-ambiguity new
 
 [fits.csv](results/fits.csv) retains all 110 least-squares fits. Modes A through D successively fit five geometry parameters, add amplitude, replace amplitude with a free Cartesian vector, then add thickness. E uses D with track offsets and noise for seeds 41–50. The profile fixes successive thicknesses for seed 41. The top training height is 20 km for one grid and 40 km for two. Training RMSE uses the data supplied to the optimizer. Test RMSE uses the noise-free 80 km grid. Both pool all Cartesian components. For E select the smallest training RMSE per seed and survey among converged starts. The moment error uses the vector norm and exact spherical volume. Status is SciPy's least_squares termination code.
 
+## Recover a magnetized block
+
+[synthetic_validation.py](synthetic_validation.py) fits the position, widths and top depth of one magnetized block to noise-free vector fields at 20 and 40 km. It predicts the withheld 80 km grid. The parameters, samples, error metrics and figure go to `examples/output/synthetic_validation/`.
+
+```sh
+PYTHONPATH=src python examples/synthetic_validation.py
+```
+
 ## Predict the Osborne airborne anomaly
 
 [Osborne ironstones](osborne/README.md) compares a uniform extrusion with tapered magnetization along strike. Reevaluate the saved fits at 602 survey positions, inspect withheld flight lines and check mesh convergence.

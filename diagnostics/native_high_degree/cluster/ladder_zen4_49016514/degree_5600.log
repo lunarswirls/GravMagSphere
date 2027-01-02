@@ -1,0 +1,4 @@
+degree 5600: independent function checks passed
+degree 5600: full-bandwidth roundtrip passed in 28.087 s, relative error 1.892e-12
+degree 5600: gravity source passed in 32.211 s, relative error 4.612e-12
+degree 5600: magnetic source passed in 32.192 s, relative error 3.847e-12

@@ -1,0 +1,90 @@
+{
+  "per_degree_timeout_s": 3600.0,
+  "workspace_limit_mib": 409600.0,
+  "threads": "128",
+  "physical_memory_gib": 755.3391151428223,
+  "logical_cpus": 256,
+  "highest_completed_degree": 18000,
+  "definition": "complete independent function checks, full-bandwidth vector roundtrip, and both public source-field checks",
+  "shtools_used": false,
+  "attempts": [
+    {
+      "degree": 600,
+      "status": "passed",
+      "elapsed_s": 2.6253294499474578,
+      "estimated_workspace_mib": 32.646846771240234
+    },
+    {
+      "degree": 1200,
+      "status": "passed",
+      "elapsed_s": 4.12689912202768,
+      "estimated_workspace_mib": 117.47625350952148
+    },
+    {
+      "degree": 2800,
+      "status": "passed",
+      "elapsed_s": 18.1132372340071,
+      "estimated_workspace_mib": 595.4816246032715
+    },
+    {
+      "degree": 4096,
+      "status": "passed",
+      "elapsed_s": 44.231796146021225,
+      "estimated_workspace_mib": 1266.596248626709
+    },
+    {
+      "degree": 5600,
+      "status": "passed",
+      "elapsed_s": 94.78156165103428,
+      "estimated_workspace_mib": 2327.435359954834
+    },
+    {
+      "degree": 8192,
+      "status": "passed",
+      "elapsed_s": 261.62111471401295,
+      "estimated_workspace_mib": 4965.189998626709
+    },
+    {
+      "degree": 10000,
+      "status": "passed",
+      "elapsed_s": 450.8616118259961,
+      "estimated_workspace_mib": 7353.7909507751465
+    },
+    {
+      "degree": 11200,
+      "status": "passed",
+      "elapsed_s": 614.2923222270329,
+      "estimated_workspace_mib": 9200.766658782959
+    },
+    {
+      "degree": 12800,
+      "status": "passed",
+      "elapsed_s": 896.2830002689734,
+      "estimated_workspace_mib": 11988.107967376709
+    },
+    {
+      "degree": 14000,
+      "status": "passed",
+      "elapsed_s": 1150.3080991469906,
+      "estimated_workspace_mib": 14322.144222259521
+    },
+    {
+      "degree": 16384,
+      "status": "passed",
+      "elapsed_s": 1836.2867876189994,
+      "estimated_workspace_mib": 19658.37749862671
+    },
+    {
+      "degree": 18000,
+      "status": "passed",
+      "elapsed_s": 2436.2275316099986,
+      "estimated_workspace_mib": 23689.833431243896
+    },
+    {
+      "degree": 20000,
+      "status": "time_limit",
+      "elapsed_s": 3600.07036297,
+      "estimated_workspace_mib": 29203.429012298584
+    }
+  ]
+}

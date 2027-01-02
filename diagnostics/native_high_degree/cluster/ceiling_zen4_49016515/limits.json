@@ -1,0 +1,18 @@
+{
+  "per_degree_timeout_s": null,
+  "workspace_limit_mib": 409600.0,
+  "threads": "128",
+  "physical_memory_gib": 755.3391189575195,
+  "logical_cpus": 256,
+  "highest_completed_degree": 46339,
+  "definition": "complete independent function checks, full-bandwidth vector roundtrip, and both public source-field checks",
+  "shtools_used": false,
+  "attempts": [
+    {
+      "degree": 46339,
+      "status": "passed",
+      "elapsed_s": 121294.15174915601,
+      "estimated_workspace_mib": 156074.75309753418
+    }
+  ]
+}
